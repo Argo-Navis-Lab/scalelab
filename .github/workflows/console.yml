@@ -12,11 +12,16 @@ on:
 permissions:
   contents: read # this workflow only reads the code
 
+env:
+  DATASET: argo-navis-research-laboratory/scalelab-runs
+
 jobs:
   smoke:
     name: console on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    # Linux also tests the analyses on the public runs: their first download (tens of thousands
+    # of small files) takes 25-35 minutes, then they come from the cache in about a minute.
+    timeout-minutes: ${{ matrix.os == 'ubuntu-latest' && 75 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -31,9 +36,24 @@ jobs:
       - name: Install Python and the locked dependencies
         run: uv sync --locked
 
-      - name: Download the public runs (Linux only, for the analysis workflows)
+      - name: Find the public runs' current revision (Linux only)
         if: runner.os == 'Linux'
-        run: uvx --from huggingface_hub hf download argo-navis-research-laboratory/scalelab-runs --repo-type dataset --local-dir scalelab-runs
+        id: dataset
+        run: |
+          sha=$(curl -sSf "https://huggingface.co/api/datasets/$DATASET" | python3 -c 'import json, sys; print(json.load(sys.stdin)["sha"])')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the public runs from the cache (Linux only)
+        if: runner.os == 'Linux'
+        id: cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: scalelab-runs
+          key: scalelab-runs-${{ steps.dataset.outputs.sha }}
+
+      - name: Download the public runs (Linux only, when not cached)
+        if: runner.os == 'Linux' && steps.cache.outputs.cache-hit != 'true'
+        run: uvx --from huggingface_hub hf download "$DATASET" --repo-type dataset --revision "${{ steps.dataset.outputs.sha }}" --local-dir scalelab-runs
 
       - name: Smoke test (lab workflows, and the analyses on Linux)
         if: runner.os == 'Linux'

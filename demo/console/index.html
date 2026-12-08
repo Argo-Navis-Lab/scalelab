@@ -129,6 +129,10 @@ section{border-top:1px solid var(--rule)}
 .term .w{color:var(--warn)}
 .term .d{color:var(--termdim)}
 .term .t{color:var(--termdim);user-select:none}
+.term .gi,.term .gs{display:inline-block;width:15px;height:15px;margin-right:7px;vertical-align:-2px;user-select:none}
+.term .gi{border:1.5px solid #7fb1dc;border-radius:50%;color:#9cc6ea;font:700 10px/12px Inter,sans-serif;text-align:center;cursor:help}
+.term .gi:hover,.term .gi:focus-visible{background:#7fb1dc;color:var(--term);outline:none}
+#gtip{position:fixed;z-index:50;display:none;max-width:min(340px,calc(100vw - 16px));background:var(--ink);color:var(--bg);font:13.5px/1.45 Inter,system-ui,sans-serif;border-radius:9px;padding:9px 11px;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
 .prog{height:3px;background:#1c2c42}
 .prog i{display:block;height:100%;width:0;background:var(--prompt);transition:width .2s linear}
 .res{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;min-height:160px}
@@ -358,7 +362,7 @@ const I={en:{
 'wf.power.t':'How many repeats are enough?','wf.power.w':'Measures how much the final score varies across 5 random seeds of the same run, then works out the chance that 5 seeds a side detect a 3-point difference.','wf.power.l':'The spread across seeds (sd) and the power line: whether the study was big enough before trusting its conclusions.',
 'kick.lab':'Lab workflow {n} of 9 · runs on a laptop CPU','kick.data':'Evidence workflow {n} · reads the 90 public T4 runs',
 'r.ws':'Warm start trained','r.grade':'Score by operation','r.cal':'Cost model error by kind of operation','r.pred':'Predicted step: where the time goes','r.val':'Predicted against measured, per run','r.gains':'Before and after, with 95% intervals','r.change':'Padding cut: predicted against measured','r.collapse':'The alarm','r.versus':'{o} minus GRPO, points, with 95% intervals','r.joint':'One formula through every size','r.backtest':'Forecast against measured','r.power':'Final scores of 5 seeds, per size',
-'r.verdict':'Verdict','r.before':'Before','r.after':'After','ev.digits':'{d}-digit','ev.all':'all','r.pred2':'Predicted','r.meas':'Measured','r.noAlarm':'No alarm yet.',
+'r.verdict':'Verdict','gloss.label':'What this line means','r.before':'Before','r.after':'After','ev.digits':'{d}-digit','ev.all':'all','r.pred2':'Predicted','r.meas':'Measured','r.noAlarm':'No alarm yet.',
 'r.vsTake':'Gap per size; bars crossing zero cannot tell the two apart.','r.forecast':'forecast','r.real':'real','r.used':'used to fit',
 'r.endF':'Forecast end score','r.endM':'Measured end score','r.heldRms':'Average gap over the hidden results','r.resid':'Average gap, formula to results','r.over':'over {n} test results',
 'r.sd':'Spread across seeds','r.mean':'Mean final score',
@@ -438,7 +442,7 @@ const I={en:{
 'wf.power.t':'Kaç tekrar yeterli?','wf.power.w':'Aynı çalıştırmanın 5 rastgele seed\'i arasında son puanın ne kadar değiştiğini ölçer, ardından taraf başına 5 seed\'in 3 puanlık bir farkı yakalama olasılığını (istatistiksel güç) hesaplar.','wf.power.l':'Seed\'ler arası yayılım (sd) ve power satırı: sonuçlara güvenmeden önce çalışmanın yeterince büyük olup olmadığı.',
 'kick.lab':'Laboratuvar iş akışı {n} / 9 · dizüstü CPU\'da çalışır','kick.data':'Kanıt iş akışı {n} · 90 herkese açık T4 çalıştırmasını okur',
 'r.ws':'Warm start eğitildi','r.grade':'İşleme göre puan','r.cal':'İşlem türüne göre maliyet modeli hatası','r.pred':'Tahmin edilen adım: zaman nereye gidiyor','r.val':'Çalıştırma başına tahmin ve ölçüm','r.gains':'Önce ve sonra, %95 aralıklarla','r.change':'Padding kırpma: tahmin ve ölçüm','r.collapse':'Alarm','r.versus':'{o} eksi GRPO, puan, %95 aralıklarla','r.joint':'Tüm boyutlardan geçen tek formül','r.backtest':'Öngörü ve ölçüm','r.power':'Boyut başına 5 seed\'in son puanları',
-'r.verdict':'Karar','r.before':'Önce','r.after':'Sonra','ev.digits':'{d} basamak','ev.all':'tümü','r.pred2':'Tahmin','r.meas':'Ölçülen','r.noAlarm':'Henüz alarm yok.',
+'r.verdict':'Karar','gloss.label':'Bu satırın anlamı','r.before':'Önce','r.after':'Sonra','ev.digits':'{d} basamak','ev.all':'tümü','r.pred2':'Tahmin','r.meas':'Ölçülen','r.noAlarm':'Henüz alarm yok.',
 'r.vsTake':'Boyut başına fark; sıfırı kesen çubuklar ikisini ayırt edemez.','r.forecast':'öngörü','r.real':'gerçek','r.used':'uydurmada kullanıldı',
 'r.endF':'Öngörülen son puan','r.endM':'Ölçülen son puan','r.heldRms':'Gizlenen sonuçlarda ortalama fark','r.resid':'Formül ile sonuçlar arasındaki ortalama fark','r.over':'{n} test sonucu üzerinden',
 'r.sd':'Seed\'ler arası yayılım','r.mean':'Ortalama son puan',
@@ -610,6 +614,7 @@ function start(){
 const term=()=>$('term');
 function lineClass(s){return /WARN|error|Error|OUTSIDE|worse/.test(s)?'w':/^(done:|verdict:|residuals:|held out:|last C:|power:|seeds:|final R:|- speedup|- verdict|m\d: other - base|step\s+[\d.]+\s+[\d.e+]+ FLOPs|run:\s+\d+ steps|last\s)/.test(s.trim())||/ improved$/.test(s)?'h':''}
 function addLine(text,cls,tm){const p=term(),atEnd=p.scrollTop+p.clientHeight>=p.scrollHeight-30;const span=document.createElement('span');
+  const gi=document.createElement('span');if(gloss(text)){gi.className='gi';gi.textContent='!';gi.tabIndex=0;gi.dataset.line=text;gi.setAttribute('aria-label',t('gloss.label'))}else gi.className='gs';span.appendChild(gi);
   if(tm!=null){const ts=document.createElement('span');ts.className='t';ts.textContent=tm.padStart(7)+'  ';span.appendChild(ts)}
   const body=document.createElement('span');body.className=cls||lineClass(text);body.textContent=text;span.appendChild(body);span.appendChild(document.createTextNode('\n'));p.appendChild(span);if(atEnd)p.scrollTop=p.scrollHeight}
 function replay(rec){
@@ -808,6 +813,70 @@ function drawFlow(){const host=$('fig-flow'),s=host.querySelector('svg'),W0=host
   s.setAttribute('viewBox',`0 0 ${W0} ${H}`);s.innerHTML=h;
   if(!host._ro){host._ro=new ResizeObserver(drawFlow);host._ro.observe(host)}}
 function renderLimits(){$('lims').innerHTML=[1,2,3,4,5,6].map(i=>`<div><h3>${esc(t('l'+i+'.h'))}</h3><p>${esc(t('l'+i+'.p'))}</p></div>`).join('')}
+
+/* ---------- plain-language tips for output lines ---------- */
+const OPS={
+ gemm:{en:'Matrix multiplication (GEMM): big grids of multiply-and-add, where most of a model\'s arithmetic happens.',tr:'Matris çarpımı (GEMM): bir modelin hesaplamasının çoğunun yapıldığı büyük çarp-topla tabloları.'},
+ copy:{en:'Memory copies: moving blocks of data from one place to another, to measure how fast this computer moves data.',tr:'Bellek kopyaları: veri bloklarını bir yerden başka bir yere taşımak; bu bilgisayarın veriyi ne kadar hızlı taşıdığını ölçer.'},
+ elementwise:{en:'Element-wise steps: small operations applied to every number on its own (normalising, position encoding, activation, adding back), forwards and, for learning, backwards.',tr:'Eleman bazlı adımlar: her sayıya tek tek uygulanan küçük işlemler (normalleştirme, konum kodlama, aktivasyon, geri ekleme); ileri yönde ve öğrenme için geri yönde.'},
+ attention:{en:'Attention: the step where each token (word piece) looks at the tokens before it to decide what matters, timed at several text lengths.',tr:'Attention (dikkat): her token\'ın (kelime parçası) neyin önemli olduğuna karar vermek için kendinden önceki token\'lara baktığı adım; birkaç metin uzunluğunda ölçüldü.'},
+ decode:{en:'Decoding: writing an answer one token (word piece) at a time. At this model size, this is where RL spends most of its time.',tr:'Decoding (çözme): cevabı her seferinde bir token (kelime parçası) yazmak. Bu model boyutunda RL zamanının çoğunu burada geçirir.'},
+ 'gemv-decode':{en:'Matrix × vector products used while writing one token at a time: little work per call, so speed is limited by other things.',tr:'Her seferinde bir token yazılırken kullanılan matris × vektör çarpımları: çağrı başına iş az, bu yüzden hızı başka şeyler sınırlar.'},
+ norm:{en:'Normalisation: rescales each token\'s numbers to a steady size before the next step.',tr:'Normalleştirme: bir sonraki adımdan önce her token\'ın sayılarını sabit bir büyüklüğe ölçekler.'},
+ 'norm.grad':{en:'Normalisation run backwards, during learning, to work out how the model should change.',tr:'Normalleştirmenin geri yönde çalıştırılması: öğrenme sırasında modelin nasıl değişmesi gerektiğini hesaplar.'},
+ rope:{en:'Rotary position encoding (RoPE): marks where each token sits in the text.',tr:'Döner konum kodlaması (RoPE): her token\'ın metinde nerede durduğunu işaretler.'},
+ 'rope.grad':{en:'Position encoding run backwards, during learning.',tr:'Konum kodlamasının öğrenme sırasında geri yönde çalıştırılması.'},
+ act:{en:'Activation function: the bend in each layer that lets the model learn more than straight lines.',tr:'Aktivasyon fonksiyonu: her katmandaki, modelin düz çizgilerden fazlasını öğrenmesini sağlayan büküm.'},
+ 'act.grad':{en:'Activation function run backwards, during learning.',tr:'Aktivasyon fonksiyonunun öğrenme sırasında geri yönde çalıştırılması.'},
+ residual:{en:'Residual add: adding a layer\'s result back onto its input (the "skip" connection).',tr:'Residual toplama: bir katmanın sonucunu kendi girdisine geri eklemek ("atlama" bağlantısı).'}
+};
+const op=(n)=>OPS[n]?.[lang]||n;
+const nn=(x)=>lang==='tr'?String(x).replace('.',','):String(x);
+const GL=[
+ {re:/^\$ uv run scalelab bench\b/,en:()=>'The command. It times the basic building blocks of model m1, the smallest model, on this computer\'s processor, so the cost model can learn how fast this machine is.',tr:()=>'Komut. En küçük model olan m1\'in temel yapı taşlarının bu bilgisayarın işlemcisindeki süresini ölçer; böylece maliyet modeli bu makinenin ne kadar hızlı olduğunu öğrenir.'},
+ {re:/^\$ uv run scalelab cost calibrate\b/,en:()=>'The command. It fits the cost model to those timings: a few numbers per kind of operation, so it can then predict whole training steps it has never seen.',tr:()=>'Komut. Maliyet modelini bu ölçümlere uydurur: her işlem türü için birkaç sayı; böylece daha önce hiç görmediği eğitim adımlarını tahmin edebilir.'},
+ {re:/^\$ uv run scalelab\b/,en:()=>'The exact command being run. '+t('wf.'+S.wf+'.w'),tr:()=>'Çalıştırılan komutun tam hali. '+t('wf.'+S.wf+'.w')},
+ {re:/^hardware:\s+(\S+)/,en:m=>m[1]==='cpu'?'Which chip is measured: cpu, the computer\'s main processor, with no graphics card (GPU).':`Which chip is measured: ${m[1]}.`,tr:m=>m[1]==='cpu'?'Hangi çipin ölçüldüğü: cpu, yani bilgisayarın ana işlemcisi; ekran kartı (GPU) kullanılmıyor.':`Hangi çipin ölçüldüğü: ${m[1]}.`},
+ {re:/^models:\s+\S*?(m\d)\b/,en:m=>`Which model's shapes are timed: ${m[1]}${m[1]==='m1'?', the smallest of the five models (0.8 million parameters)':''}. Its layer sizes decide the sizes of the operations measured.`,tr:m=>`Hangi modelin boyutlarının ölçüldüğü: ${m[1]}${m[1]==='m1'?', beş modelin en küçüğü (0,8 milyon parametre)':''}. Ölçülen işlemlerin boyutlarını onun katman büyüklükleri belirler.`},
+ {re:/^precision:\s+(fp\d+)/,en:m=>m[1]==='fp32'?'How numbers are stored: fp32 means 32 bits each, standard precision. fp16 (16 bits) is faster on GPUs but less exact.':'How numbers are stored: fp16 means 16 bits each, half precision: faster on GPUs, less exact than fp32.',tr:m=>m[1]==='fp32'?'Sayıların nasıl saklandığı: fp32, her biri 32 bit, yani standart hassasiyet. fp16 (16 bit) GPU\'larda daha hızlıdır ama daha az kesindir.':'Sayıların nasıl saklandığı: fp16, her biri 16 bit, yarı hassasiyet: GPU\'larda daha hızlı, fp32\'den daha az kesin.'},
+ {re:/^results:/,en:()=>'The folder where these timings are saved.',tr:()=>'Bu ölçümlerin kaydedildiği klasör.'},
+ {re:/^(gemm|copy|elementwise|attention|decode):\s+(\d+) cases: (\d+) timings in (\d+) s/,en:m=>`${op(m[1])} ${m[2]} different sizes were tried and ${m[3]} measurements taken, in ${m[4]} s.`,tr:m=>`${op(m[1])} ${m[2]} farklı boyut denendi ve ${m[3]} ölçüm alındı, ${m[4]} saniyede.`},
+ {re:/^\[exit (\d+) · ([\d.,]+) s\]/,en:m=>m[1]==='0'?`Finished without an error (exit code 0) in ${m[2]} seconds.`:`Stopped with exit code ${m[1]}: something went wrong (0 would mean success).`,tr:m=>m[1]==='0'?`Hatasız bitti (çıkış kodu 0), ${m[2]} saniyede.`:`${m[1]} çıkış koduyla durdu: bir şeyler ters gitti (0 başarı anlamına gelirdi).`},
+ {re:/^measured on:/,en:()=>'The software and chip these timings come from: the PyTorch version, the NVIDIA GPU toolkit (CUDA; "none" when there is no NVIDIA GPU) and the processor. If any of them changes later, ScaleLab warns that the fit may be out of date.',tr:()=>'Bu ölçümlerin geldiği yazılım ve çip: PyTorch sürümü, NVIDIA GPU araç seti (CUDA; NVIDIA GPU yoksa "none") ve işlemci. Bunlardan biri sonradan değişirse ScaleLab, uydurmanın eskimiş olabileceği konusunda uyarır.'},
+ {re:/^samples:\s+(\d+)/,en:m=>`${m[1]} timings from the measurement step are used to fit the cost model.`,tr:m=>`Ölçüm adımından gelen ${m[1]} ölçüm, maliyet modelini uydurmak için kullanılıyor.`},
+ {re:/^group\s+compute\s+memory\s+launch/,en:()=>'The fitted cost model: three numbers for each kind of operation. compute: the share of the chip\'s top arithmetic speed it really reaches. memory: the same for the speed of reading and writing memory. launch: the fixed start-up cost every call pays, however small, in microseconds (millionths of a second). 1.000 means that limit never slowed it down, so it was left at full speed.',tr:()=>'Uydurulmuş maliyet modeli: her işlem türü için üç sayı. compute: çipin en yüksek hesaplama hızının gerçekte ulaşılan payı. memory: aynısı, belleğe okuma-yazma hızı için. launch: her çağrının, ne kadar küçük olursa olsun, ödediği sabit başlatma maliyeti, mikrosaniye (saniyenin milyonda biri) olarak. 1,000, o sınırın onu hiç yavaşlatmadığı, bu yüzden tam hızda bırakıldığı anlamına gelir.'},
+ {re:/^([a-z][a-z.\-]*)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+) us$/,en:m=>{const c=+m[2],me=+m[3];return `${op(m[1])} ${c>=1?'Arithmetic speed never limits it':`It reaches ${Math.round(c*100)}% of the chip's top arithmetic speed`}; ${me>=1?'memory speed never limits it':`${Math.round(me*100)}% of its top memory speed`}; ${+m[4]>0?`each call costs about ${m[4]} µs just to start`:'no measurable start-up cost per call'}.`},tr:m=>{const c=+m[2],me=+m[3];return `${op(m[1])} ${c>=1?'Hesaplama hızı onu hiç sınırlamıyor':`Çipin en yüksek hesaplama hızının %${Math.round(c*100)}'ine ulaşıyor`}; ${me>=1?'bellek hızı onu hiç sınırlamıyor':`en yüksek bellek hızının %${Math.round(me*100)}'ine`}; ${+m[4]>0?`her çağrı yalnızca başlamak için yaklaşık ${nn(m[4])} µs harcıyor`:'çağrı başına ölçülebilir bir başlatma maliyeti yok'}.`}},
+ {re:/^suite\s+samples\s+MAPE\s+bias\s+worst/,en:()=>'How well the fitted model predicts the timings, group by group. samples: how many timings. MAPE: the average size of its error, ignoring direction. bias: the average direction (+ means it guesses more time than measured, − less). worst: its single biggest miss.',tr:()=>'Uydurulmuş modelin ölçümleri ne kadar iyi tahmin ettiği, grup grup. samples: ölçüm sayısı. MAPE: yönü dikkate almadan hatasının ortalama büyüklüğü. bias: ortalama yön (+ ölçülenden fazla süre tahmin ettiği, − az tahmin ettiği anlamına gelir). worst: en büyük tek ıskalaması.'},
+ {re:/^(gemm|copy|elementwise|attention|decode)\s+(\d+)\s+([\d.]+)%\s+([+-][\d.]+)%\s+([+-][\d.]+)%/,en:m=>`${op(m[1])} Over ${m[2]} timings the prediction misses by ${m[3]}% on average; on balance it guesses ${+m[4]>=0?'slightly too much':'slightly too little'} time (${m[4]}%); its biggest single miss is ${m[5]}%.`,tr:m=>`${op(m[1])} ${m[2]} ölçüm üzerinden tahmin ortalama %${nn(m[3])} ıskalıyor; genelde ${+m[4]>=0?'biraz fazla':'biraz az'} süre tahmin ediyor (%${nn(m[4])}); en büyük tek ıskalaması %${nn(m[5])}.`},
+ {re:/^saved:/,en:()=>'Where the result was saved. Later commands (predict, validate) read it from there.',tr:()=>'Sonucun kaydedildiği yer. Sonraki komutlar (predict, validate) onu oradan okur.'},
+ {re:/^experiment:/,en:()=>'The experiment\'s name, its fingerprint (config hash: the same settings always give the same one) and the random seed.',tr:()=>'Deneyin adı, parmak izi (config hash: aynı ayarlar her zaman aynısını verir) ve rastgele seed.'},
+ {re:/^run:\s+[0-9a-f]{16}-s\d/,en:()=>'The run\'s id: fingerprint, seed and code version. The same id means the same experiment, so it is never run twice by accident.',tr:()=>'Çalıştırmanın kimliği: parmak izi, seed ve kod sürümü. Aynı kimlik aynı deney demektir, bu yüzden yanlışlıkla iki kez çalıştırılmaz.'},
+ {re:/^code:/,en:()=>'The exact code version (git commit). "clean" means no unsaved edits, so the result can be traced back to this code.',tr:()=>'Tam kod sürümü (git commit). "clean", kaydedilmemiş değişiklik olmadığı anlamına gelir; böylece sonuç bu koda kadar izlenebilir.'},
+ {re:/^deterministic:/,en:()=>'Deterministic mode: the same run gives the same numbers every time, to the last digit.',tr:()=>'Deterministik mod: aynı çalıştırma her seferinde son basamağına kadar aynı sayıları verir.'},
+ {re:/^home:/,en:()=>'The lab folder where runs, their records and the registry are kept.',tr:()=>'Çalıştırmaların, kayıtlarının ve kayıt defterinin tutulduğu laboratuvar klasörü.'},
+ {re:/^metrics:/,en:()=>'Where this run\'s per-step measurements (telemetry) are written.',tr:()=>'Bu çalıştırmanın adım başına ölçümlerinin (telemetri) yazıldığı yer.'},
+ {re:/^gradings:\s+\$?\S*\//,en:()=>'Where this run\'s test results are saved, problem by problem.',tr:()=>'Bu çalıştırmanın test sonuçlarının problem problem kaydedildiği yer.'},
+ {re:/^warm start:/,en:()=>'The trained model this RL run starts from.',tr:()=>'Bu RL çalıştırmasının başladığı eğitilmiş model.'},
+ {re:/^throughput:/,en:()=>'The speed alarm (it warns if steps run slower than predicted) is off until the cost model has been validated on this machine.',tr:()=>'Hız alarmı (adımlar tahminden yavaş giderse uyarır), maliyet modeli bu makinede doğrulanana kadar kapalı.'},
+ {re:/^step 0 \(the warm start\)/,en:()=>'The test score before any RL: the starting point every later score is compared with. "sampled" is the score when answers are drawn at random rather than picked as the most likely.',tr:()=>'Herhangi bir RL öncesi test puanı: sonraki her puanın karşılaştırıldığı başlangıç noktası. "sampled", cevaplar en olası olan seçilmek yerine rastgele çekildiğindeki puandır.'},
+ {re:/^step [\d,]+: reward ([\d.]+)/,en:m=>`A training step: reward ${m[1]} is the share of this step's practice answers that were right; then the test score, and how fast it is going.`,tr:m=>`Bir eğitim adımı: ödül ${nn(m[1])}, bu adımdaki pratik cevapların doğru olanlarının payı; ardından test puanı ve ne kadar hızlı gittiği.`},
+ {re:/^step [\d,]+: loss/,en:()=>'Training progress: loss is how wrong the model\'s guesses of the next token are (lower is better), then the test score and the speed.',tr:()=>'Eğitim ilerlemesi: loss, modelin bir sonraki token tahminlerinin ne kadar yanlış olduğudur (düşük olan iyi), ardından test puanı ve hız.'},
+ {re:/^step \d+: WARN collapse/,en:()=>'The alarm: almost every problem\'s 8 answers scored the same, so there is nothing left to learn from. Training has collapsed.',tr:()=>'Alarm: neredeyse her problemin 8 cevabı aynı puanı aldı, yani öğrenilecek bir şey kalmadı. Eğitim çöktü.'},
+ {re:/^done:/,en:()=>'Finished: how many steps, how long, and how much computation (FLOPs: arithmetic operations) it took in total.',tr:()=>'Bitti: kaç adım, ne kadar sürede ve toplamda ne kadar hesaplama (FLOP: aritmetik işlem) harcandığı.'},
+ {re:/^already done:/,en:()=>'This exact experiment (same settings, seed and code) already ran, so ScaleLab skips it instead of wasting compute.',tr:()=>'Bu deney (aynı ayarlar, seed ve kod) zaten çalıştı, bu yüzden ScaleLab hesaplama harcamak yerine onu atlıyor.'},
+ {re:/^verdict:|^- verdict:/,en:()=>'ScaleLab\'s own conclusion, in one line.',tr:()=>'ScaleLab\'ın tek satırlık kendi sonucu.'}
+];
+function gloss(text){const s=text.trim();for(const g of GL){const m=s.match(g.re);if(m)return g[lang](m)}return null}
+const gtip=document.createElement('div');gtip.id='gtip';gtip.setAttribute('role','tooltip');document.body.appendChild(gtip);
+let gfor=null;
+function showGloss(el){const tip=gloss(el.dataset.line||'');if(!tip)return;gfor=el;gtip.textContent=tip;gtip.style.display='block';
+  const r=el.getBoundingClientRect(),w=gtip.offsetWidth,h=gtip.offsetHeight;let x=Math.min(Math.max(8,r.left-8),innerWidth-w-8),y=r.top-h-8;if(y<8)y=r.bottom+8;gtip.style.left=x+'px';gtip.style.top=y+'px'}
+function hideGloss(){gfor=null;gtip.style.display='none'}
+document.addEventListener('mouseover',e=>{const g=e.target.closest?.('.gi');if(g)showGloss(g);else if(gfor&&!e.target.closest?.('#gtip'))hideGloss()});
+document.addEventListener('focusin',e=>{const g=e.target.closest?.('.gi');if(g)showGloss(g)});
+document.addEventListener('focusout',e=>{if(e.target.closest?.('.gi'))hideGloss()});
+document.addEventListener('click',e=>{const g=e.target.closest?.('.gi');if(g){e.stopPropagation();gfor===g?hideGloss():showGloss(g)}else if(gfor)hideGloss()},true);
+$('term').addEventListener('scroll',hideGloss);addEventListener('scroll',()=>gfor&&hideGloss(),{passive:true});
 
 /* ---------- events ---------- */
 function choose(id,vals){stop();S.wf=id;S.vals={...(vals||{})};renderRail();renderWF();try{history.replaceState(null,'','#run-'+id)}catch(e){}}

@@ -1,0 +1,44 @@
+# The console (demo/console) on the three systems people run it on: start its server, run the
+# lab workflows through it as the page does, and check what comes back (demo/console/smoke.py).
+name: Console
+
+on:
+  push:
+    paths: ["demo/console/**", "src/**", "configs/**", "uv.lock", ".github/workflows/console.yml"]
+  pull_request:
+    paths: ["demo/console/**", "src/**", "configs/**", "uv.lock", ".github/workflows/console.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read # this workflow only reads the code
+
+jobs:
+  smoke:
+    name: console on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.0
+
+      - name: Install Python and the locked dependencies
+        run: uv sync --locked
+
+      - name: Download the public runs (Linux only, for the analysis workflows)
+        if: runner.os == 'Linux'
+        run: uvx --from huggingface_hub hf download argo-navis-research-laboratory/scalelab-runs --repo-type dataset --local-dir scalelab-runs
+
+      - name: Smoke test (lab workflows, and the analyses on Linux)
+        if: runner.os == 'Linux'
+        run: uv run python demo/console/smoke.py --dataset scalelab-runs
+
+      - name: Smoke test (lab workflows)
+        if: runner.os != 'Linux'
+        run: uv run python demo/console/smoke.py

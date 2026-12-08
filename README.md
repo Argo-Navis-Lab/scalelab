@@ -53,6 +53,10 @@ to `runs/` (or `SCALELAB_HOME`). `uv run scalelab --help` lists every command.
 To go further on a CPU in a few minutes (a warm start, RL with telemetry, a graded gain, and the
 real runs' DAPO-GRPO comparison), follow the [walkthrough](docs/walkthrough.md).
 
+Or do the same from a browser: `uv run python demo/console/server.py` opens the
+[console](demo/console), which runs each workflow, shows its exact command, and streams its
+output, telemetry and result (in English or Turkish; macOS, Linux and Windows).
+
 ## What is inside
 
 | Part | What it does | Commands |

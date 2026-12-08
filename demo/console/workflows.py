@@ -49,6 +49,7 @@ WORKFLOWS = [
         "id": "warmstart",
         "home": "lab",
         "group": "lab",
+        "streams": True,
         "params": [],
         "steps": [
             [

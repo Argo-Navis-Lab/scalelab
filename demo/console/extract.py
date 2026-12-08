@@ -139,6 +139,16 @@ def main() -> None:
                 ops = info["config"]["task"].get("ops") or "+-*"
                 out["lab"][key] = {"id": run_id, **info, **one_run(a.lab, run_id, ops)}
                 print(key, run_id, flush=True)
+            if found and key == "warmstart":  # its telemetry is timing only: seconds per step
+                rows = read_metrics(a.lab, found[0])
+                per = {
+                    r.step: r.value for r in rows if r.metric == "system/step_s" and r.layer is None
+                }
+                out["lab"][key] = {
+                    "id": found[0],
+                    "step_s": [round(per[s], 4) for s in sorted(per)],
+                }
+                print(key, found[0], len(per), "steps", flush=True)
     path = HERE / "data" / "replay.json"
     path.write_text(json.dumps(out, separators=(",", ":")))
     print("wrote", path, path.stat().st_size // 1024, "KB")

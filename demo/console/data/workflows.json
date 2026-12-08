@@ -4,7 +4,7 @@
   "home": "lab",
   "group": "lab",
   "needs": null,
-  "streams": false,
+  "streams": true,
   "params": [],
   "commands": {
    "warmstart": [

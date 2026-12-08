@@ -129,6 +129,9 @@ section{border-top:1px solid var(--rule)}
 .term .w{color:var(--warn)}
 .term .d{color:var(--termdim)}
 .term .t{color:var(--termdim);user-select:none}
+#term.running::after{content:"\258D";color:var(--prompt);margin-left:25px;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#term.running::after{animation:none}}
 .term .gi,.term .gs{display:inline-block;width:15px;height:15px;margin-right:7px;vertical-align:-2px;user-select:none}
 .term .gi{border:1.5px solid #7fb1dc;border-radius:50%;color:#9cc6ea;font:700 10px/12px Inter,sans-serif;text-align:center;cursor:help}
 .term .gi:hover,.term .gi:focus-visible{background:#7fb1dc;color:var(--term);outline:none}
@@ -338,7 +341,7 @@ const I={en:{
 'status.replay':'Replaying the recording…','status.running':'Running on this computer…','status.done':'Finished: exit code {code}, {s} s.','status.t4Done':'Replay finished: {n} steps, {h} of T4 time.','status.failed':'Stopped with exit code {code}.',
 'status.norec':'This combination was not recorded, so it can only run live. Copy the command, or start the local server.','status.nows':'Run workflow 1 (train a warm start) first: this one starts from it.','status.busy':'Another workflow is already running on the server.','status.neterr':'Lost the connection to the local server.','status.nodata':'The public runs are not on this computer yet. Download them once (312 MB), then restart the server:','os.sh':'macOS / Linux','os.ps':'Windows (PowerShell)','status.stopped':'Stopped. The command keeps running on the server until it ends.','live.sink':'Live: score and reward come from the printed lines; the other charts fill as ScaleLab\'s telemetry sink writes its files (every 30 s, and at the end).',
 'term.out':'Output','term.rec':'recorded output, replayed','term.live':'live output','term.tel':'recorded telemetry, one line per shown step (not console output)',
-'res.title':'Result','res.wait':'The result appears here as the run produces it.',
+'res.title':'Result','res.wait':'The result appears here as the run produces it.','res.working':'Working… {s} s. The result appears as soon as the command prints it.','ws.already':'Already trained: this exact run (same settings, seed and code) exists, so nothing ran again. Workflows 2 to 9 start from it.','ws.note':'Each point is one training step\'s time, from the run\'s own recorded telemetry. This short run prints nothing between its start and its end, so the chart shows it working.','live.sinkWs':'Live: this short run prints its result at the end; the chart fills as ScaleLab\'s telemetry sink writes its files (every 30 s, and at the end).',
 'look':'What to look for',
 'p.algo':'Recipe','p.other':'Compare GRPO with','p.at':'Hold equal','p.hide':'Hide from the formula','p.size':'Model size',
 'o.flops':'Equal compute','o.flopsS':'same FLOPs','o.samples':'Equal practice','o.samplesS':'same answers','o.m5':'m5','o.m5S':'fit m1–m4','o.m4':'m4 and m5','o.m4S':'fit m1–m3',
@@ -418,7 +421,7 @@ const I={en:{
 'status.replay':'Kayıt oynatılıyor…','status.running':'Bu bilgisayarda çalışıyor…','status.done':'Bitti: çıkış kodu {code}, {s} sn.','status.t4Done':'Oynatma bitti: {n} adım, {h} T4 süresi.','status.failed':'{code} çıkış koduyla durdu.',
 'status.norec':'Bu kombinasyon kaydedilmedi, bu yüzden yalnızca canlı çalışabilir. Komutu kopyalayın ya da yerel sunucuyu başlatın.','status.nows':'Önce 1. iş akışını (warm start eğitimi) çalıştırın: bu iş akışı onunla başlar.','status.busy':'Sunucuda zaten başka bir iş akışı çalışıyor.','status.neterr':'Yerel sunucuyla bağlantı kesildi.','status.nodata':'Herkese açık çalıştırmalar henüz bu bilgisayarda yok. Bir kez indirin (312 MB), sonra sunucuyu yeniden başlatın:','os.sh':'macOS / Linux','os.ps':'Windows (PowerShell)','status.stopped':'Durduruldu. Komut, bitene kadar sunucuda çalışmaya devam eder.','live.sink':'Canlı: puan ve ödül yazdırılan satırlardan gelir; diğer grafikler ScaleLab\'ın telemetri yazıcısı dosyalarını yazdıkça dolar (30 saniyede bir ve sonda).',
 'term.out':'Çıktı','term.rec':'kaydedilmiş çıktı, yeniden oynatılıyor','term.live':'canlı çıktı','term.tel':'kaydedilmiş telemetri, gösterilen her adım için bir satır (konsol çıktısı değildir)',
-'res.title':'Sonuç','res.wait':'Sonuç, çalıştırma ürettikçe burada görünür.',
+'res.title':'Sonuç','res.wait':'Sonuç, çalıştırma ürettikçe burada görünür.','res.working':'Çalışıyor… {s} sn. Sonuç, komut onu yazdırır yazdırmaz görünür.','ws.already':'Zaten eğitildi: bu çalıştırma (aynı ayarlar, seed ve kod) mevcut, bu yüzden yeniden çalıştırılmadı. 2-9 arası iş akışları ondan başlar.','ws.note':'Her nokta bir eğitim adımının süresi; çalıştırmanın kendi kaydedilmiş telemetrisinden. Bu kısa çalıştırma başlangıcı ile sonu arasında hiçbir şey yazdırmaz, bu yüzden grafik onun çalıştığını gösterir.','live.sinkWs':'Canlı: bu kısa çalıştırma sonucunu sonda yazdırır; grafik, ScaleLab\'ın telemetri yazıcısı dosyalarını yazdıkça dolar (30 saniyede bir ve sonda).',
 'look':'Nelere bakmalı',
 'p.algo':'Yöntem','p.other':'GRPO ile karşılaştır','p.at':'Eşit tutulan','p.hide':'Formülden gizle','p.size':'Model boyutu',
 'o.flops':'Eşit hesaplama','o.flopsS':'aynı FLOP','o.samples':'Eşit pratik','o.samplesS':'aynı cevap sayısı','o.m5':'m5','o.m5S':'m1–m4 ile uydur','o.m4':'m4 ve m5','o.m4S':'m1–m3 ile uydur',
@@ -596,7 +599,7 @@ function idle(){
   else{msg=t('status.norec');ok=false}
   setStatus(msg,!ok);
   const go=$('go');go.disabled=!ok&&!S.live;go.textContent=t(S.live&&id!=='t4'?'btn.run':'btn.replay');
-  $('res').innerHTML=`<h3>${esc(t('res.title'))}</h3><p class="empty">${esc(t('res.wait'))}</p>`;$('res')._h=null;VS=[];PW=0;
+  $('res').innerHTML=`<h3>${esc(t('res.title'))}</h3><p class="empty" id="res-wait">${esc(t('res.wait'))}</p>`;$('res')._h=null;VS=[];PW=0;term().classList.remove('running');
   if(id==='t4')initT4();
 }
 const gpuHours=r=>{let tot=0,prev=0;for(const row of r.rows){const s=row[0],st=row[r.cols.indexOf('step_s')];if(st!=null)tot+=st*(s-prev);prev=s}return tot/3600};
@@ -604,9 +607,10 @@ const hours=h=>h<1?`${num(h*60,0)} min`:`${num(h,1)} h`;
 function setStatus(m,err){const s=$('status');s.textContent=m;s.classList.toggle('err',!!err)}
 
 /* ---------- running: replay, live ---------- */
+/* replays tick on a 40 ms timer, not requestAnimationFrame, which browsers pause in hidden or embedded pages */
 function stop(){if(S.run){S.run.cancel?.();S.run=null}}
 function start(){
-  if(S.run){stop();setStatus(t('status.stopped'));$('go').textContent=t(S.live&&S.wf!=='t4'?'btn.runAgain':'btn.again');$('skip').hidden=true;return}
+  if(S.run){stop();term().classList.remove('running');setStatus(t('status.stopped'));$('go').textContent=t(S.live&&S.wf!=='t4'?'btn.runAgain':'btn.again');$('skip').hidden=true;return}
   if(S.wf==='t4')return replayT4();
   if(S.live)return runLive();
   const rec=TR[curKey()];if(rec)replay(rec);
@@ -620,29 +624,29 @@ function addLine(text,cls,tm){const p=term(),atEnd=p.scrollTop+p.clientHeight>=p
 function replay(rec){
   const lines=[],total=rec.steps.reduce((a,s)=>a+s.seconds,0);let off=0;
   rec.steps.forEach(st=>{lines.push({t:off,cmd:st.command});for(const [tt,l] of st.lines)lines.push({t:off+tt,l});lines.push({t:off+st.seconds,end:st});off+=st.seconds});
-  term().innerHTML='';const seen=[];let i=0,t0=performance.now(),virt=0,last=t0,raf;
+  term().innerHTML='';term().classList.add('running');const seen=[];let i=0,t0=performance.now(),virt=0,last=t0,raf;
   setStatus(t('status.replay'));$('go').textContent=t('btn.stop');$('skip').hidden=false;
   const stream=streamFor(S.wf);stream?.reset();
   const tick=now=>{virt+=(now-last)/1000*S.speed;last=now;
     while(i<lines.length&&lines[i].t<=virt){const L=lines[i++];
       if(L.cmd)addLine('$ '+L.cmd,'c');else if(L.end){addLine(`[exit ${L.end.exit} · ${num(L.end.seconds,1)} s]`,'d')}else{addLine(L.l,null,num(L.t,1)+'s');seen.push(L.l)}
       if(L.l!=null)stream?.line(L.l,L.t)}
-    stream?.time(virt,lines);
+    stream?.time(virt,lines);const rw=$('res-wait');if(rw)rw.textContent=t('res.working',{s:num(Math.min(virt,total),0)});
     $('prog').style.width=Math.min(100,virt/total*100)+'%';$('term-clock').textContent=`${num(Math.min(virt,total),1)} / ${num(total,1)} s`;
     if(i>=lines.length){finish(rec.steps[rec.steps.length-1].exit,total,seen);return}
-    showResult(seen,false);raf=requestAnimationFrame(tick)};
-  raf=requestAnimationFrame(tick);
-  S.run={cancel(){cancelAnimationFrame(raf)},skip(){virt=total+1}};
+    showResult(seen,false);raf=setTimeout(()=>tick(performance.now()),40)};
+  raf=setTimeout(()=>tick(performance.now()),40);
+  S.run={cancel(){clearTimeout(raf)},skip(){virt=total+1}};
 }
-function finish(code,secs,seen){S.run=null;$('skip').hidden=true;$('prog').style.width='100%';
+function finish(code,secs,seen){S.run=null;term().classList.remove('running');$('skip').hidden=true;$('prog').style.width='100%';
   setStatus(code===0?t('status.done',{code,s:num(secs,1)}):t('status.failed',{code}),code!==0);
   $('go').textContent=t(S.live&&S.wf!=='t4'?'btn.runAgain':'btn.again');showResult(seen,true)}
 function runLive(){
   const w=wfDef(S.wf),q=new URLSearchParams({workflow:S.wf,...S.vals});
-  term().innerHTML='';const seen=[];const es=new EventSource('/api/run?'+q);const t0=performance.now();let code=0,secs=0;
+  term().innerHTML='';term().classList.add('running');const seen=[];const es=new EventSource('/api/run?'+q);const t0=performance.now();let code=0,secs=0;
   setStatus(t('status.running'));$('go').textContent=t('btn.stop');
   const stream=streamFor(S.wf);stream?.reset(true);
-  const clock=setInterval(()=>$('term-clock').textContent=num((performance.now()-t0)/1000,1)+' s',200);
+  const clock=setInterval(()=>{const e=(performance.now()-t0)/1000;$('term-clock').textContent=num(e,1)+' s';const rw=$('res-wait');if(rw)rw.textContent=t('res.working',{s:num(e,0)});stream?.tick?.(e)},200);
   es.onmessage=e=>{const ev=JSON.parse(e.data);
     if(ev.type==='command')addLine('$ '+ev.text,'c');
     else if(ev.type==='line'){addLine(ev.text,null,num(ev.t,1)+'s');seen.push(ev.text);stream?.line(ev.text,ev.t);showResult(seen,false)}
@@ -650,12 +654,37 @@ function runLive(){
     else if(ev.type==='exit'){code=ev.code;secs+=ev.seconds;addLine(`[exit ${ev.code} · ${num(ev.seconds,1)} s]`,'d')}
     else if(ev.type==='error'){setStatus(t('status.'+({no_ws:'nows',no_dataset:'nodata'}[ev.code]||'neterr')),true)}
     else if(ev.type==='end'){es.close();clearInterval(clock);finish(code,secs,seen)}};
-  es.onerror=()=>{es.close();clearInterval(clock);if(S.run){S.run=null;setStatus(t('status.neterr'),true);$('go').textContent=t('btn.runAgain')}};
+  es.onerror=()=>{es.close();clearInterval(clock);term().classList.remove('running');if(S.run){S.run=null;setStatus(t('status.neterr'),true);$('go').textContent=t('btn.runAgain')}};
   S.run={cancel(){es.close();clearInterval(clock)}};
+}
+
+
+/* ---------- the warm start: its steps as they happen ---------- */
+function wsStream(){
+  const rec=RP.lab.warmstart,all=rec?rec.step_s:[],cum=[];let c=0;for(const v of all){c+=v;cum.push(c)}
+  let live=false,rows=[],start=null,fin={},el=null;
+  const draw=()=>{const host=$('res');
+    if(!host.querySelector('#f-ws')){host.innerHTML=`<h3>${esc(t('r.ws'))}</h3><div class="kv" id="ws-kv"></div><div class="mini"><h4>${esc(t('ch.step'))}</h4>${fig('f-ws',150)}</div><p class="look" id="ws-note" style="margin-top:10px"></p>`}
+    const n=rows.length?rows[rows.length-1][0]:0,tot=fin.steps||(live?0:all.length);
+    $('ws-kv').innerHTML=[[t('k.steps'),tot?`${int(n)} / ${int(tot)}`:n?int(n):'…'],[t('k.time'),fin.secs?fin.secs+' s':el!=null?num(el,0)+' s…':'…'],[t('k.tokens'),fin.tokens||'…'],[t('k.score'),fin.score!=null?pct(fin.score):'…']].map(([k,v])=>`<div>${esc(k)}<div class="big">${esc(v)}</div></div>`).join('');
+    const xmax=Math.max(tot||n,10),stp=xmax>200?100:xmax>50?20:5,xt=[];for(let v=0;v<=xmax;v+=stp)xt.push({v,l:String(v)});
+    const ym=Math.max(.02,Math.ceil(Math.max(0,...rows.map(r=>r[1]))*1.25*100)/100);
+    chart($('f-ws'),{x:[0,xmax],y:[0,ym],L:46,B:22,T:8,R:10,xticks:xt,yticks:[0,ym/2,ym],yfmt:v=>num(v,v<.1?3:2),series:[{pts:rows,color:'var(--ink)',w:1.4}]});
+    $('ws-note').textContent=fin.already?t('ws.already'):live&&!rows.length?t('live.sinkWs'):t('ws.note');
+  };
+  return{reset(isLive){live=!!isLive;rows=[];start=null;fin={};el=null;$('res').innerHTML='';draw()},
+    tick(e){if(fin.secs)return;const r=Math.floor(e);if(r!==el){el=r;draw()}},
+    line(l,tt){if(/^started$/.test(l.trim()))start=tt;if(/^already done/.test(l.trim()))fin.already=true;
+      let m=l.match(/^step [\d,]+: loss ([\d.]+)\s+arithmetic-\d+ ([\d.]+)%/);if(m)fin.score=+m[2];
+      m=l.match(/^done: ran ([\d,]+) steps in (\d+) s \(([\d,]+) tokens/);if(m){fin.steps=+m[1].replace(/,/g,'');fin.secs=m[2];fin.tokens=m[3];if(!live&&all.length)rows=all.map((v,i)=>[i+1,v])}
+      draw()},
+    time(v){if(live||start==null||fin.steps)return;const e=v-start;if(Math.floor(e)!==el){el=Math.max(0,Math.floor(e))}let k=0;while(k<cum.length&&cum[k]<=e)k++;if(k!==rows.length){rows=all.slice(0,k).map((x,i)=>[i+1,x]);draw()}},
+    metrics(ev){if(ev['system/step_s']!=null){rows.push([ev.step,ev['system/step_s']]);draw()}}};
 }
 
 /* ---------- live telemetry for the lab's RL runs ---------- */
 function streamFor(id){
+  if(id==='warmstart')return wsStream();
   if(id!=='rl'&&id!=='collapse')return null;
   let rows=[],scores=[],alarms=[],knots=[[0,0]],rew=[],live=false;const rec=RP.lab[curKey()];
   const draw=()=>{const host=$('res');
@@ -711,9 +740,9 @@ function replayT4(){
       for(const a of r.anomalies)if(a.step===row[0]&&lastShown<3){addLine(`  step ${a.step}: ${a.severity} ${a.detector} in ${a.metric}`,'w');lastShown++}}
     const upto=i?r.rows[i-1][0]:0;drawT4(upto);$('prog').style.width=k*100+'%';$('term-clock').textContent=`${int(upto)} / ${int(r.last)}`;
     if(k>=1){S.run=null;$('skip').hidden=true;setStatus(t('status.t4Done',{n:int(r.last),h:hours(gpuHours(r))}));$('go').textContent=t('btn.again');return}
-    raf=requestAnimationFrame(tick)};
-  raf=requestAnimationFrame(tick);
-  S.run={cancel(){cancelAnimationFrame(raf)},skip(){t0=-1e9}};
+    raf=setTimeout(()=>tick(performance.now()),40)};
+  raf=setTimeout(()=>tick(performance.now()),40);
+  S.run={cancel(){clearTimeout(raf)},skip(){t0=-1e9}};
 }
 
 /* ---------- results, read from what the commands printed ---------- */
@@ -721,7 +750,7 @@ function evName(n){const m=n.match(/^arithmetic-(\d+)(?:\/([*+\-]))?$/);if(!m)re
 function showResult(lines,final){
   const id=S.wf,box=$('res'),L=lines.map(l=>l.trim());
   const head=k=>`<h3>${esc(t(k))}</h3>`;let h='';
-  if(id==='rl'||id==='collapse'||id==='t4')return;
+  if(id==='rl'||id==='collapse'||id==='t4'||id==='warmstart')return;
   if(id==='warmstart'){const d=L.find(l=>/^done:/.test(l))?.match(/ran ([\d,]+) steps in (\d+) s \(([\d,]+) tokens/),s=L.find(l=>/^step [\d,]+: loss/.test(l))?.match(/loss ([\d.]+)\s+arithmetic-2 ([\d.]+)%/),run=L.find(l=>/^run:/.test(l))?.split(/\s+/)[1];
     if(!d&&!run)return;h=head('r.ws')+`<div class="kv">${[[t('k.steps'),d?d[1]:'…'],[t('k.time'),d?d[2]+' s':'…'],[t('k.tokens'),d?d[3]:'…'],[t('k.score'),s?pct(+s[2]):'…']].map(([k,v])=>`<div>${esc(k)}<div class="big">${esc(v)}</div></div>`).join('')}</div>`+(run?`<p class="mono" style="font-size:12.5px;color:var(--muted)">run ${esc(run)}</p>`:'')}
   else if(id==='grade'){const rows=L.map(l=>l.match(/^(arithmetic-\d+)\/([*+\-])\s+([\d.]+)% ± ([\d.]+)%\s+\((\d+) of (\d+)\)/)).filter(Boolean);if(!rows.length)return;

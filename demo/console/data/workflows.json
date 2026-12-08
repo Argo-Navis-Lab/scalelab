@@ -1,0 +1,403 @@
+[
+ {
+  "id": "warmstart",
+  "home": "lab",
+  "group": "lab",
+  "needs": null,
+  "streams": true,
+  "params": [],
+  "commands": {
+   "warmstart": [
+    "uv run scalelab run configs/experiments/warmstart.yaml warm_start.tokens=1000000 'task.difficulties=[2]'"
+   ]
+  },
+  "commandsPS": {
+   "warmstart": [
+    "uv run scalelab run configs/experiments/warmstart.yaml warm_start.tokens=1000000 'task.difficulties=[2]'"
+   ]
+  }
+ },
+ {
+  "id": "grade",
+  "home": "lab",
+  "group": "lab",
+  "needs": "ws",
+  "streams": false,
+  "params": [],
+  "commands": {
+   "grade": [
+    "uv run scalelab grade $WS"
+   ]
+  },
+  "commandsPS": {
+   "grade": [
+    "uv run scalelab grade $WS"
+   ]
+  }
+ },
+ {
+  "id": "calibrate",
+  "home": "lab",
+  "group": "lab",
+  "needs": null,
+  "streams": false,
+  "params": [],
+  "commands": {
+   "calibrate": [
+    "uv run scalelab bench --hardware cpu --models ladder_s/m1",
+    "uv run scalelab cost calibrate --hardware cpu"
+   ]
+  },
+  "commandsPS": {
+   "calibrate": [
+    "uv run scalelab bench --hardware cpu --models ladder_s/m1",
+    "uv run scalelab cost calibrate --hardware cpu"
+   ]
+  }
+ },
+ {
+  "id": "predict",
+  "home": "lab",
+  "group": "lab",
+  "needs": "ws",
+  "streams": false,
+  "params": [
+   {
+    "id": "algo",
+    "options": [
+     "grpo",
+     "dapo",
+     "rloo"
+    ]
+   }
+  ],
+  "commands": {
+   "predict|algo=grpo": [
+    "uv run scalelab cost predict --hardware cpu configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=grpo"
+   ],
+   "predict|algo=dapo": [
+    "uv run scalelab cost predict --hardware cpu configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=dapo"
+   ],
+   "predict|algo=rloo": [
+    "uv run scalelab cost predict --hardware cpu configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=rloo"
+   ]
+  },
+  "commandsPS": {
+   "predict|algo=grpo": [
+    "uv run scalelab cost predict --hardware cpu configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=grpo"
+   ],
+   "predict|algo=dapo": [
+    "uv run scalelab cost predict --hardware cpu configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=dapo"
+   ],
+   "predict|algo=rloo": [
+    "uv run scalelab cost predict --hardware cpu configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=rloo"
+   ]
+  }
+ },
+ {
+  "id": "rl",
+  "home": "lab",
+  "group": "lab",
+  "needs": "ws",
+  "streams": true,
+  "params": [
+   {
+    "id": "algo",
+    "options": [
+     "grpo",
+     "dapo",
+     "rloo"
+    ]
+   }
+  ],
+  "commands": {
+   "rl|algo=grpo": [
+    "uv run scalelab run configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=grpo"
+   ],
+   "rl|algo=dapo": [
+    "uv run scalelab run configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=dapo"
+   ],
+   "rl|algo=rloo": [
+    "uv run scalelab run configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=rloo"
+   ]
+  },
+  "commandsPS": {
+   "rl|algo=grpo": [
+    "uv run scalelab run configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=grpo"
+   ],
+   "rl|algo=dapo": [
+    "uv run scalelab run configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=dapo"
+   ],
+   "rl|algo=rloo": [
+    "uv run scalelab run configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=20 eval.every=10 algo=rloo"
+   ]
+  }
+ },
+ {
+  "id": "validate",
+  "home": "lab",
+  "group": "lab",
+  "needs": null,
+  "streams": false,
+  "params": [],
+  "commands": {
+   "validate": [
+    "uv run scalelab cost validate --hardware cpu"
+   ]
+  },
+  "commandsPS": {
+   "validate": [
+    "uv run scalelab cost validate --hardware cpu"
+   ]
+  }
+ },
+ {
+  "id": "gains",
+  "home": "lab",
+  "group": "lab",
+  "needs": null,
+  "streams": false,
+  "params": [],
+  "commands": {
+   "gains": [
+    "uv run scalelab report gains"
+   ]
+  },
+  "commandsPS": {
+   "gains": [
+    "uv run scalelab report gains"
+   ]
+  }
+ },
+ {
+  "id": "change",
+  "home": "lab",
+  "group": "lab",
+  "needs": null,
+  "streams": false,
+  "params": [],
+  "commands": {
+   "change": [
+    "uv run scalelab cost compare --hardware cpu configs/experiments/warmstart.yaml 'task.difficulties=[2,3,4,5]' --change padding-cut",
+    "uv run scalelab cost measure --hardware cpu configs/experiments/warmstart.yaml 'task.difficulties=[2,3,4,5]' --change padding-cut"
+   ]
+  },
+  "commandsPS": {
+   "change": [
+    "uv run scalelab cost compare --hardware cpu configs/experiments/warmstart.yaml 'task.difficulties=[2,3,4,5]' --change padding-cut",
+    "uv run scalelab cost measure --hardware cpu configs/experiments/warmstart.yaml 'task.difficulties=[2,3,4,5]' --change padding-cut"
+   ]
+  }
+ },
+ {
+  "id": "collapse",
+  "home": "lab",
+  "group": "lab",
+  "needs": "ws",
+  "streams": true,
+  "params": [],
+  "commands": {
+   "collapse": [
+    "uv run scalelab run configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=25 eval.every=100 rl.lr=0.05 rl.prompts_per_step=16"
+   ]
+  },
+  "commandsPS": {
+   "collapse": [
+    "uv run scalelab run configs/experiments/rl.yaml rl.from_run=$WS 'task.ops=*' 'task.difficulties=[2]' rl.max_steps=25 eval.every=100 rl.lr=0.05 rl.prompts_per_step=16"
+   ]
+  }
+ },
+ {
+  "id": "versus",
+  "home": "dataset",
+  "group": "data",
+  "needs": null,
+  "streams": false,
+  "params": [
+   {
+    "id": "other",
+    "options": [
+     "dapo",
+     "rloo"
+    ]
+   },
+   {
+    "id": "at",
+    "options": [
+     "flops",
+     "samples"
+    ]
+   }
+  ],
+  "commands": {
+   "versus|at=flops|other=dapo": [
+    "uv run scalelab versus {04568b9187309a00,a2f03ca3586f3bd7,f18c79f8cdc97d83,c885be542cd1b57b,5b7f83e07935b6fa}-s{0..4}-0413a34f --against {9e52d8444af3da4a,fda59e83fa576a05,d6fcb97580964ec2,9f1a8171ddc6e4f5,bc652cd7a72d1ce9}-s{0..4}-0413a34f --at flops"
+   ],
+   "versus|at=samples|other=dapo": [
+    "uv run scalelab versus {04568b9187309a00,a2f03ca3586f3bd7,f18c79f8cdc97d83,c885be542cd1b57b,5b7f83e07935b6fa}-s{0..4}-0413a34f --against {9e52d8444af3da4a,fda59e83fa576a05,d6fcb97580964ec2,9f1a8171ddc6e4f5,bc652cd7a72d1ce9}-s{0..4}-0413a34f --at samples"
+   ],
+   "versus|at=flops|other=rloo": [
+    "uv run scalelab versus {04568b9187309a00,a2f03ca3586f3bd7,f18c79f8cdc97d83,c885be542cd1b57b,5b7f83e07935b6fa}-s{0..4}-0413a34f --against {f2f88fb691139ca0,c39204b198630d96,97142389552b13c6,e0614bfb878c6916,5edf25932bb11f3a}-s{0..4}-0413a34f --at flops"
+   ],
+   "versus|at=samples|other=rloo": [
+    "uv run scalelab versus {04568b9187309a00,a2f03ca3586f3bd7,f18c79f8cdc97d83,c885be542cd1b57b,5b7f83e07935b6fa}-s{0..4}-0413a34f --against {f2f88fb691139ca0,c39204b198630d96,97142389552b13c6,e0614bfb878c6916,5edf25932bb11f3a}-s{0..4}-0413a34f --at samples"
+   ]
+  },
+  "commandsPS": {
+   "versus|at=flops|other=dapo": [
+    "uv run scalelab versus 04568b9187309a00-s0-0413a34f 04568b9187309a00-s1-0413a34f 04568b9187309a00-s2-0413a34f 04568b9187309a00-s3-0413a34f 04568b9187309a00-s4-0413a34f a2f03ca3586f3bd7-s0-0413a34f a2f03ca3586f3bd7-s1-0413a34f a2f03ca3586f3bd7-s2-0413a34f a2f03ca3586f3bd7-s3-0413a34f a2f03ca3586f3bd7-s4-0413a34f f18c79f8cdc97d83-s0-0413a34f f18c79f8cdc97d83-s1-0413a34f f18c79f8cdc97d83-s2-0413a34f f18c79f8cdc97d83-s3-0413a34f f18c79f8cdc97d83-s4-0413a34f c885be542cd1b57b-s0-0413a34f c885be542cd1b57b-s1-0413a34f c885be542cd1b57b-s2-0413a34f c885be542cd1b57b-s3-0413a34f c885be542cd1b57b-s4-0413a34f 5b7f83e07935b6fa-s0-0413a34f 5b7f83e07935b6fa-s1-0413a34f 5b7f83e07935b6fa-s2-0413a34f 5b7f83e07935b6fa-s3-0413a34f 5b7f83e07935b6fa-s4-0413a34f --against 9e52d8444af3da4a-s0-0413a34f 9e52d8444af3da4a-s1-0413a34f 9e52d8444af3da4a-s2-0413a34f 9e52d8444af3da4a-s3-0413a34f 9e52d8444af3da4a-s4-0413a34f fda59e83fa576a05-s0-0413a34f fda59e83fa576a05-s1-0413a34f fda59e83fa576a05-s2-0413a34f fda59e83fa576a05-s3-0413a34f fda59e83fa576a05-s4-0413a34f d6fcb97580964ec2-s0-0413a34f d6fcb97580964ec2-s1-0413a34f d6fcb97580964ec2-s2-0413a34f d6fcb97580964ec2-s3-0413a34f d6fcb97580964ec2-s4-0413a34f 9f1a8171ddc6e4f5-s0-0413a34f 9f1a8171ddc6e4f5-s1-0413a34f 9f1a8171ddc6e4f5-s2-0413a34f 9f1a8171ddc6e4f5-s3-0413a34f 9f1a8171ddc6e4f5-s4-0413a34f bc652cd7a72d1ce9-s0-0413a34f bc652cd7a72d1ce9-s1-0413a34f bc652cd7a72d1ce9-s2-0413a34f bc652cd7a72d1ce9-s3-0413a34f bc652cd7a72d1ce9-s4-0413a34f --at flops"
+   ],
+   "versus|at=samples|other=dapo": [
+    "uv run scalelab versus 04568b9187309a00-s0-0413a34f 04568b9187309a00-s1-0413a34f 04568b9187309a00-s2-0413a34f 04568b9187309a00-s3-0413a34f 04568b9187309a00-s4-0413a34f a2f03ca3586f3bd7-s0-0413a34f a2f03ca3586f3bd7-s1-0413a34f a2f03ca3586f3bd7-s2-0413a34f a2f03ca3586f3bd7-s3-0413a34f a2f03ca3586f3bd7-s4-0413a34f f18c79f8cdc97d83-s0-0413a34f f18c79f8cdc97d83-s1-0413a34f f18c79f8cdc97d83-s2-0413a34f f18c79f8cdc97d83-s3-0413a34f f18c79f8cdc97d83-s4-0413a34f c885be542cd1b57b-s0-0413a34f c885be542cd1b57b-s1-0413a34f c885be542cd1b57b-s2-0413a34f c885be542cd1b57b-s3-0413a34f c885be542cd1b57b-s4-0413a34f 5b7f83e07935b6fa-s0-0413a34f 5b7f83e07935b6fa-s1-0413a34f 5b7f83e07935b6fa-s2-0413a34f 5b7f83e07935b6fa-s3-0413a34f 5b7f83e07935b6fa-s4-0413a34f --against 9e52d8444af3da4a-s0-0413a34f 9e52d8444af3da4a-s1-0413a34f 9e52d8444af3da4a-s2-0413a34f 9e52d8444af3da4a-s3-0413a34f 9e52d8444af3da4a-s4-0413a34f fda59e83fa576a05-s0-0413a34f fda59e83fa576a05-s1-0413a34f fda59e83fa576a05-s2-0413a34f fda59e83fa576a05-s3-0413a34f fda59e83fa576a05-s4-0413a34f d6fcb97580964ec2-s0-0413a34f d6fcb97580964ec2-s1-0413a34f d6fcb97580964ec2-s2-0413a34f d6fcb97580964ec2-s3-0413a34f d6fcb97580964ec2-s4-0413a34f 9f1a8171ddc6e4f5-s0-0413a34f 9f1a8171ddc6e4f5-s1-0413a34f 9f1a8171ddc6e4f5-s2-0413a34f 9f1a8171ddc6e4f5-s3-0413a34f 9f1a8171ddc6e4f5-s4-0413a34f bc652cd7a72d1ce9-s0-0413a34f bc652cd7a72d1ce9-s1-0413a34f bc652cd7a72d1ce9-s2-0413a34f bc652cd7a72d1ce9-s3-0413a34f bc652cd7a72d1ce9-s4-0413a34f --at samples"
+   ],
+   "versus|at=flops|other=rloo": [
+    "uv run scalelab versus 04568b9187309a00-s0-0413a34f 04568b9187309a00-s1-0413a34f 04568b9187309a00-s2-0413a34f 04568b9187309a00-s3-0413a34f 04568b9187309a00-s4-0413a34f a2f03ca3586f3bd7-s0-0413a34f a2f03ca3586f3bd7-s1-0413a34f a2f03ca3586f3bd7-s2-0413a34f a2f03ca3586f3bd7-s3-0413a34f a2f03ca3586f3bd7-s4-0413a34f f18c79f8cdc97d83-s0-0413a34f f18c79f8cdc97d83-s1-0413a34f f18c79f8cdc97d83-s2-0413a34f f18c79f8cdc97d83-s3-0413a34f f18c79f8cdc97d83-s4-0413a34f c885be542cd1b57b-s0-0413a34f c885be542cd1b57b-s1-0413a34f c885be542cd1b57b-s2-0413a34f c885be542cd1b57b-s3-0413a34f c885be542cd1b57b-s4-0413a34f 5b7f83e07935b6fa-s0-0413a34f 5b7f83e07935b6fa-s1-0413a34f 5b7f83e07935b6fa-s2-0413a34f 5b7f83e07935b6fa-s3-0413a34f 5b7f83e07935b6fa-s4-0413a34f --against f2f88fb691139ca0-s0-0413a34f f2f88fb691139ca0-s1-0413a34f f2f88fb691139ca0-s2-0413a34f f2f88fb691139ca0-s3-0413a34f f2f88fb691139ca0-s4-0413a34f c39204b198630d96-s0-0413a34f c39204b198630d96-s1-0413a34f c39204b198630d96-s2-0413a34f c39204b198630d96-s3-0413a34f c39204b198630d96-s4-0413a34f 97142389552b13c6-s0-0413a34f 97142389552b13c6-s1-0413a34f 97142389552b13c6-s2-0413a34f 97142389552b13c6-s3-0413a34f 97142389552b13c6-s4-0413a34f e0614bfb878c6916-s0-0413a34f e0614bfb878c6916-s1-0413a34f e0614bfb878c6916-s2-0413a34f e0614bfb878c6916-s3-0413a34f e0614bfb878c6916-s4-0413a34f 5edf25932bb11f3a-s0-0413a34f 5edf25932bb11f3a-s1-0413a34f 5edf25932bb11f3a-s2-0413a34f 5edf25932bb11f3a-s3-0413a34f 5edf25932bb11f3a-s4-0413a34f --at flops"
+   ],
+   "versus|at=samples|other=rloo": [
+    "uv run scalelab versus 04568b9187309a00-s0-0413a34f 04568b9187309a00-s1-0413a34f 04568b9187309a00-s2-0413a34f 04568b9187309a00-s3-0413a34f 04568b9187309a00-s4-0413a34f a2f03ca3586f3bd7-s0-0413a34f a2f03ca3586f3bd7-s1-0413a34f a2f03ca3586f3bd7-s2-0413a34f a2f03ca3586f3bd7-s3-0413a34f a2f03ca3586f3bd7-s4-0413a34f f18c79f8cdc97d83-s0-0413a34f f18c79f8cdc97d83-s1-0413a34f f18c79f8cdc97d83-s2-0413a34f f18c79f8cdc97d83-s3-0413a34f f18c79f8cdc97d83-s4-0413a34f c885be542cd1b57b-s0-0413a34f c885be542cd1b57b-s1-0413a34f c885be542cd1b57b-s2-0413a34f c885be542cd1b57b-s3-0413a34f c885be542cd1b57b-s4-0413a34f 5b7f83e07935b6fa-s0-0413a34f 5b7f83e07935b6fa-s1-0413a34f 5b7f83e07935b6fa-s2-0413a34f 5b7f83e07935b6fa-s3-0413a34f 5b7f83e07935b6fa-s4-0413a34f --against f2f88fb691139ca0-s0-0413a34f f2f88fb691139ca0-s1-0413a34f f2f88fb691139ca0-s2-0413a34f f2f88fb691139ca0-s3-0413a34f f2f88fb691139ca0-s4-0413a34f c39204b198630d96-s0-0413a34f c39204b198630d96-s1-0413a34f c39204b198630d96-s2-0413a34f c39204b198630d96-s3-0413a34f c39204b198630d96-s4-0413a34f 97142389552b13c6-s0-0413a34f 97142389552b13c6-s1-0413a34f 97142389552b13c6-s2-0413a34f 97142389552b13c6-s3-0413a34f 97142389552b13c6-s4-0413a34f e0614bfb878c6916-s0-0413a34f e0614bfb878c6916-s1-0413a34f e0614bfb878c6916-s2-0413a34f e0614bfb878c6916-s3-0413a34f e0614bfb878c6916-s4-0413a34f 5edf25932bb11f3a-s0-0413a34f 5edf25932bb11f3a-s1-0413a34f 5edf25932bb11f3a-s2-0413a34f 5edf25932bb11f3a-s3-0413a34f 5edf25932bb11f3a-s4-0413a34f --at samples"
+   ]
+  }
+ },
+ {
+  "id": "joint",
+  "home": "dataset",
+  "group": "data",
+  "needs": null,
+  "streams": false,
+  "params": [
+   {
+    "id": "algo",
+    "options": [
+     "grpo",
+     "dapo",
+     "rloo"
+    ]
+   }
+  ],
+  "commands": {
+   "joint|algo=grpo": [
+    "uv run scalelab joint {04568b9187309a00,a2f03ca3586f3bd7,f18c79f8cdc97d83,c885be542cd1b57b,5b7f83e07935b6fa}-s{0..4}-0413a34f"
+   ],
+   "joint|algo=dapo": [
+    "uv run scalelab joint {9e52d8444af3da4a,fda59e83fa576a05,d6fcb97580964ec2,9f1a8171ddc6e4f5,bc652cd7a72d1ce9}-s{0..4}-0413a34f"
+   ],
+   "joint|algo=rloo": [
+    "uv run scalelab joint {f2f88fb691139ca0,c39204b198630d96,97142389552b13c6,e0614bfb878c6916,5edf25932bb11f3a}-s{0..4}-0413a34f"
+   ]
+  },
+  "commandsPS": {
+   "joint|algo=grpo": [
+    "uv run scalelab joint 04568b9187309a00-s0-0413a34f 04568b9187309a00-s1-0413a34f 04568b9187309a00-s2-0413a34f 04568b9187309a00-s3-0413a34f 04568b9187309a00-s4-0413a34f a2f03ca3586f3bd7-s0-0413a34f a2f03ca3586f3bd7-s1-0413a34f a2f03ca3586f3bd7-s2-0413a34f a2f03ca3586f3bd7-s3-0413a34f a2f03ca3586f3bd7-s4-0413a34f f18c79f8cdc97d83-s0-0413a34f f18c79f8cdc97d83-s1-0413a34f f18c79f8cdc97d83-s2-0413a34f f18c79f8cdc97d83-s3-0413a34f f18c79f8cdc97d83-s4-0413a34f c885be542cd1b57b-s0-0413a34f c885be542cd1b57b-s1-0413a34f c885be542cd1b57b-s2-0413a34f c885be542cd1b57b-s3-0413a34f c885be542cd1b57b-s4-0413a34f 5b7f83e07935b6fa-s0-0413a34f 5b7f83e07935b6fa-s1-0413a34f 5b7f83e07935b6fa-s2-0413a34f 5b7f83e07935b6fa-s3-0413a34f 5b7f83e07935b6fa-s4-0413a34f"
+   ],
+   "joint|algo=dapo": [
+    "uv run scalelab joint 9e52d8444af3da4a-s0-0413a34f 9e52d8444af3da4a-s1-0413a34f 9e52d8444af3da4a-s2-0413a34f 9e52d8444af3da4a-s3-0413a34f 9e52d8444af3da4a-s4-0413a34f fda59e83fa576a05-s0-0413a34f fda59e83fa576a05-s1-0413a34f fda59e83fa576a05-s2-0413a34f fda59e83fa576a05-s3-0413a34f fda59e83fa576a05-s4-0413a34f d6fcb97580964ec2-s0-0413a34f d6fcb97580964ec2-s1-0413a34f d6fcb97580964ec2-s2-0413a34f d6fcb97580964ec2-s3-0413a34f d6fcb97580964ec2-s4-0413a34f 9f1a8171ddc6e4f5-s0-0413a34f 9f1a8171ddc6e4f5-s1-0413a34f 9f1a8171ddc6e4f5-s2-0413a34f 9f1a8171ddc6e4f5-s3-0413a34f 9f1a8171ddc6e4f5-s4-0413a34f bc652cd7a72d1ce9-s0-0413a34f bc652cd7a72d1ce9-s1-0413a34f bc652cd7a72d1ce9-s2-0413a34f bc652cd7a72d1ce9-s3-0413a34f bc652cd7a72d1ce9-s4-0413a34f"
+   ],
+   "joint|algo=rloo": [
+    "uv run scalelab joint f2f88fb691139ca0-s0-0413a34f f2f88fb691139ca0-s1-0413a34f f2f88fb691139ca0-s2-0413a34f f2f88fb691139ca0-s3-0413a34f f2f88fb691139ca0-s4-0413a34f c39204b198630d96-s0-0413a34f c39204b198630d96-s1-0413a34f c39204b198630d96-s2-0413a34f c39204b198630d96-s3-0413a34f c39204b198630d96-s4-0413a34f 97142389552b13c6-s0-0413a34f 97142389552b13c6-s1-0413a34f 97142389552b13c6-s2-0413a34f 97142389552b13c6-s3-0413a34f 97142389552b13c6-s4-0413a34f e0614bfb878c6916-s0-0413a34f e0614bfb878c6916-s1-0413a34f e0614bfb878c6916-s2-0413a34f e0614bfb878c6916-s3-0413a34f e0614bfb878c6916-s4-0413a34f 5edf25932bb11f3a-s0-0413a34f 5edf25932bb11f3a-s1-0413a34f 5edf25932bb11f3a-s2-0413a34f 5edf25932bb11f3a-s3-0413a34f 5edf25932bb11f3a-s4-0413a34f"
+   ]
+  }
+ },
+ {
+  "id": "backtest",
+  "home": "dataset",
+  "group": "data",
+  "needs": null,
+  "streams": false,
+  "params": [
+   {
+    "id": "algo",
+    "options": [
+     "grpo",
+     "dapo",
+     "rloo"
+    ]
+   },
+   {
+    "id": "hide",
+    "options": [
+     "m5",
+     "m4"
+    ]
+   }
+  ],
+  "commands": {
+   "backtest|algo=grpo|hide=m5": [
+    "uv run scalelab backtest {04568b9187309a00,a2f03ca3586f3bd7,f18c79f8cdc97d83,c885be542cd1b57b,5b7f83e07935b6fa}-s{0..4}-0413a34f"
+   ],
+   "backtest|algo=grpo|hide=m4": [
+    "uv run scalelab backtest {04568b9187309a00,a2f03ca3586f3bd7,f18c79f8cdc97d83,c885be542cd1b57b}-s{0..4}-0413a34f"
+   ],
+   "backtest|algo=dapo|hide=m5": [
+    "uv run scalelab backtest {9e52d8444af3da4a,fda59e83fa576a05,d6fcb97580964ec2,9f1a8171ddc6e4f5,bc652cd7a72d1ce9}-s{0..4}-0413a34f"
+   ],
+   "backtest|algo=dapo|hide=m4": [
+    "uv run scalelab backtest {9e52d8444af3da4a,fda59e83fa576a05,d6fcb97580964ec2,9f1a8171ddc6e4f5}-s{0..4}-0413a34f"
+   ],
+   "backtest|algo=rloo|hide=m5": [
+    "uv run scalelab backtest {f2f88fb691139ca0,c39204b198630d96,97142389552b13c6,e0614bfb878c6916,5edf25932bb11f3a}-s{0..4}-0413a34f"
+   ],
+   "backtest|algo=rloo|hide=m4": [
+    "uv run scalelab backtest {f2f88fb691139ca0,c39204b198630d96,97142389552b13c6,e0614bfb878c6916}-s{0..4}-0413a34f"
+   ]
+  },
+  "commandsPS": {
+   "backtest|algo=grpo|hide=m5": [
+    "uv run scalelab backtest 04568b9187309a00-s0-0413a34f 04568b9187309a00-s1-0413a34f 04568b9187309a00-s2-0413a34f 04568b9187309a00-s3-0413a34f 04568b9187309a00-s4-0413a34f a2f03ca3586f3bd7-s0-0413a34f a2f03ca3586f3bd7-s1-0413a34f a2f03ca3586f3bd7-s2-0413a34f a2f03ca3586f3bd7-s3-0413a34f a2f03ca3586f3bd7-s4-0413a34f f18c79f8cdc97d83-s0-0413a34f f18c79f8cdc97d83-s1-0413a34f f18c79f8cdc97d83-s2-0413a34f f18c79f8cdc97d83-s3-0413a34f f18c79f8cdc97d83-s4-0413a34f c885be542cd1b57b-s0-0413a34f c885be542cd1b57b-s1-0413a34f c885be542cd1b57b-s2-0413a34f c885be542cd1b57b-s3-0413a34f c885be542cd1b57b-s4-0413a34f 5b7f83e07935b6fa-s0-0413a34f 5b7f83e07935b6fa-s1-0413a34f 5b7f83e07935b6fa-s2-0413a34f 5b7f83e07935b6fa-s3-0413a34f 5b7f83e07935b6fa-s4-0413a34f"
+   ],
+   "backtest|algo=grpo|hide=m4": [
+    "uv run scalelab backtest 04568b9187309a00-s0-0413a34f 04568b9187309a00-s1-0413a34f 04568b9187309a00-s2-0413a34f 04568b9187309a00-s3-0413a34f 04568b9187309a00-s4-0413a34f a2f03ca3586f3bd7-s0-0413a34f a2f03ca3586f3bd7-s1-0413a34f a2f03ca3586f3bd7-s2-0413a34f a2f03ca3586f3bd7-s3-0413a34f a2f03ca3586f3bd7-s4-0413a34f f18c79f8cdc97d83-s0-0413a34f f18c79f8cdc97d83-s1-0413a34f f18c79f8cdc97d83-s2-0413a34f f18c79f8cdc97d83-s3-0413a34f f18c79f8cdc97d83-s4-0413a34f c885be542cd1b57b-s0-0413a34f c885be542cd1b57b-s1-0413a34f c885be542cd1b57b-s2-0413a34f c885be542cd1b57b-s3-0413a34f c885be542cd1b57b-s4-0413a34f"
+   ],
+   "backtest|algo=dapo|hide=m5": [
+    "uv run scalelab backtest 9e52d8444af3da4a-s0-0413a34f 9e52d8444af3da4a-s1-0413a34f 9e52d8444af3da4a-s2-0413a34f 9e52d8444af3da4a-s3-0413a34f 9e52d8444af3da4a-s4-0413a34f fda59e83fa576a05-s0-0413a34f fda59e83fa576a05-s1-0413a34f fda59e83fa576a05-s2-0413a34f fda59e83fa576a05-s3-0413a34f fda59e83fa576a05-s4-0413a34f d6fcb97580964ec2-s0-0413a34f d6fcb97580964ec2-s1-0413a34f d6fcb97580964ec2-s2-0413a34f d6fcb97580964ec2-s3-0413a34f d6fcb97580964ec2-s4-0413a34f 9f1a8171ddc6e4f5-s0-0413a34f 9f1a8171ddc6e4f5-s1-0413a34f 9f1a8171ddc6e4f5-s2-0413a34f 9f1a8171ddc6e4f5-s3-0413a34f 9f1a8171ddc6e4f5-s4-0413a34f bc652cd7a72d1ce9-s0-0413a34f bc652cd7a72d1ce9-s1-0413a34f bc652cd7a72d1ce9-s2-0413a34f bc652cd7a72d1ce9-s3-0413a34f bc652cd7a72d1ce9-s4-0413a34f"
+   ],
+   "backtest|algo=dapo|hide=m4": [
+    "uv run scalelab backtest 9e52d8444af3da4a-s0-0413a34f 9e52d8444af3da4a-s1-0413a34f 9e52d8444af3da4a-s2-0413a34f 9e52d8444af3da4a-s3-0413a34f 9e52d8444af3da4a-s4-0413a34f fda59e83fa576a05-s0-0413a34f fda59e83fa576a05-s1-0413a34f fda59e83fa576a05-s2-0413a34f fda59e83fa576a05-s3-0413a34f fda59e83fa576a05-s4-0413a34f d6fcb97580964ec2-s0-0413a34f d6fcb97580964ec2-s1-0413a34f d6fcb97580964ec2-s2-0413a34f d6fcb97580964ec2-s3-0413a34f d6fcb97580964ec2-s4-0413a34f 9f1a8171ddc6e4f5-s0-0413a34f 9f1a8171ddc6e4f5-s1-0413a34f 9f1a8171ddc6e4f5-s2-0413a34f 9f1a8171ddc6e4f5-s3-0413a34f 9f1a8171ddc6e4f5-s4-0413a34f"
+   ],
+   "backtest|algo=rloo|hide=m5": [
+    "uv run scalelab backtest f2f88fb691139ca0-s0-0413a34f f2f88fb691139ca0-s1-0413a34f f2f88fb691139ca0-s2-0413a34f f2f88fb691139ca0-s3-0413a34f f2f88fb691139ca0-s4-0413a34f c39204b198630d96-s0-0413a34f c39204b198630d96-s1-0413a34f c39204b198630d96-s2-0413a34f c39204b198630d96-s3-0413a34f c39204b198630d96-s4-0413a34f 97142389552b13c6-s0-0413a34f 97142389552b13c6-s1-0413a34f 97142389552b13c6-s2-0413a34f 97142389552b13c6-s3-0413a34f 97142389552b13c6-s4-0413a34f e0614bfb878c6916-s0-0413a34f e0614bfb878c6916-s1-0413a34f e0614bfb878c6916-s2-0413a34f e0614bfb878c6916-s3-0413a34f e0614bfb878c6916-s4-0413a34f 5edf25932bb11f3a-s0-0413a34f 5edf25932bb11f3a-s1-0413a34f 5edf25932bb11f3a-s2-0413a34f 5edf25932bb11f3a-s3-0413a34f 5edf25932bb11f3a-s4-0413a34f"
+   ],
+   "backtest|algo=rloo|hide=m4": [
+    "uv run scalelab backtest f2f88fb691139ca0-s0-0413a34f f2f88fb691139ca0-s1-0413a34f f2f88fb691139ca0-s2-0413a34f f2f88fb691139ca0-s3-0413a34f f2f88fb691139ca0-s4-0413a34f c39204b198630d96-s0-0413a34f c39204b198630d96-s1-0413a34f c39204b198630d96-s2-0413a34f c39204b198630d96-s3-0413a34f c39204b198630d96-s4-0413a34f 97142389552b13c6-s0-0413a34f 97142389552b13c6-s1-0413a34f 97142389552b13c6-s2-0413a34f 97142389552b13c6-s3-0413a34f 97142389552b13c6-s4-0413a34f e0614bfb878c6916-s0-0413a34f e0614bfb878c6916-s1-0413a34f e0614bfb878c6916-s2-0413a34f e0614bfb878c6916-s3-0413a34f e0614bfb878c6916-s4-0413a34f"
+   ]
+  }
+ },
+ {
+  "id": "power",
+  "home": "dataset",
+  "group": "data",
+  "needs": null,
+  "streams": false,
+  "params": [
+   {
+    "id": "algo",
+    "options": [
+     "grpo",
+     "dapo",
+     "rloo"
+    ]
+   }
+  ],
+  "commands": {
+   "power|algo=grpo": [
+    "uv run scalelab power {04568b9187309a00,a2f03ca3586f3bd7,f18c79f8cdc97d83,c885be542cd1b57b,5b7f83e07935b6fa}-s{0..4}-0413a34f"
+   ],
+   "power|algo=dapo": [
+    "uv run scalelab power {9e52d8444af3da4a,fda59e83fa576a05,d6fcb97580964ec2,9f1a8171ddc6e4f5,bc652cd7a72d1ce9}-s{0..4}-0413a34f"
+   ],
+   "power|algo=rloo": [
+    "uv run scalelab power {f2f88fb691139ca0,c39204b198630d96,97142389552b13c6,e0614bfb878c6916,5edf25932bb11f3a}-s{0..4}-0413a34f"
+   ]
+  },
+  "commandsPS": {
+   "power|algo=grpo": [
+    "uv run scalelab power 04568b9187309a00-s0-0413a34f 04568b9187309a00-s1-0413a34f 04568b9187309a00-s2-0413a34f 04568b9187309a00-s3-0413a34f 04568b9187309a00-s4-0413a34f a2f03ca3586f3bd7-s0-0413a34f a2f03ca3586f3bd7-s1-0413a34f a2f03ca3586f3bd7-s2-0413a34f a2f03ca3586f3bd7-s3-0413a34f a2f03ca3586f3bd7-s4-0413a34f f18c79f8cdc97d83-s0-0413a34f f18c79f8cdc97d83-s1-0413a34f f18c79f8cdc97d83-s2-0413a34f f18c79f8cdc97d83-s3-0413a34f f18c79f8cdc97d83-s4-0413a34f c885be542cd1b57b-s0-0413a34f c885be542cd1b57b-s1-0413a34f c885be542cd1b57b-s2-0413a34f c885be542cd1b57b-s3-0413a34f c885be542cd1b57b-s4-0413a34f 5b7f83e07935b6fa-s0-0413a34f 5b7f83e07935b6fa-s1-0413a34f 5b7f83e07935b6fa-s2-0413a34f 5b7f83e07935b6fa-s3-0413a34f 5b7f83e07935b6fa-s4-0413a34f"
+   ],
+   "power|algo=dapo": [
+    "uv run scalelab power 9e52d8444af3da4a-s0-0413a34f 9e52d8444af3da4a-s1-0413a34f 9e52d8444af3da4a-s2-0413a34f 9e52d8444af3da4a-s3-0413a34f 9e52d8444af3da4a-s4-0413a34f fda59e83fa576a05-s0-0413a34f fda59e83fa576a05-s1-0413a34f fda59e83fa576a05-s2-0413a34f fda59e83fa576a05-s3-0413a34f fda59e83fa576a05-s4-0413a34f d6fcb97580964ec2-s0-0413a34f d6fcb97580964ec2-s1-0413a34f d6fcb97580964ec2-s2-0413a34f d6fcb97580964ec2-s3-0413a34f d6fcb97580964ec2-s4-0413a34f 9f1a8171ddc6e4f5-s0-0413a34f 9f1a8171ddc6e4f5-s1-0413a34f 9f1a8171ddc6e4f5-s2-0413a34f 9f1a8171ddc6e4f5-s3-0413a34f 9f1a8171ddc6e4f5-s4-0413a34f bc652cd7a72d1ce9-s0-0413a34f bc652cd7a72d1ce9-s1-0413a34f bc652cd7a72d1ce9-s2-0413a34f bc652cd7a72d1ce9-s3-0413a34f bc652cd7a72d1ce9-s4-0413a34f"
+   ],
+   "power|algo=rloo": [
+    "uv run scalelab power f2f88fb691139ca0-s0-0413a34f f2f88fb691139ca0-s1-0413a34f f2f88fb691139ca0-s2-0413a34f f2f88fb691139ca0-s3-0413a34f f2f88fb691139ca0-s4-0413a34f c39204b198630d96-s0-0413a34f c39204b198630d96-s1-0413a34f c39204b198630d96-s2-0413a34f c39204b198630d96-s3-0413a34f c39204b198630d96-s4-0413a34f 97142389552b13c6-s0-0413a34f 97142389552b13c6-s1-0413a34f 97142389552b13c6-s2-0413a34f 97142389552b13c6-s3-0413a34f 97142389552b13c6-s4-0413a34f e0614bfb878c6916-s0-0413a34f e0614bfb878c6916-s1-0413a34f e0614bfb878c6916-s2-0413a34f e0614bfb878c6916-s3-0413a34f e0614bfb878c6916-s4-0413a34f 5edf25932bb11f3a-s0-0413a34f 5edf25932bb11f3a-s1-0413a34f 5edf25932bb11f3a-s2-0413a34f 5edf25932bb11f3a-s3-0413a34f 5edf25932bb11f3a-s4-0413a34f"
+   ]
+  }
+ }
+]

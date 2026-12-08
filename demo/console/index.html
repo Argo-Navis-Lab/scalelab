@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScaleLab console</title>
+<meta name="claude:search" content="A bilingual (English and Turkish) control console for ScaleLab, a measurement lab for reinforcement learning on small language models. Visitors pick a workflow, set its parameters, see the exact command, and replay real recorded runs or run them live with a local server, with terminal output, live telemetry charts and results. Also lays out the research question, the evidence from 90 public GPU runs, and the code behind it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an instrument console for a research lab, plain words, nothing claimed that the data doesn't show
+   IDEA a lab instrument's front panel: pick a procedure, set its dials, read the command it will execute, watch the readout
+   PICTURE the console: workflow rail, dials, a real command line, a terminal readout and live charts side by side
+   COLOUR white / night navy ground, sky band #4fb3e8 for the purpose, terminal always night, methods blue/orange/aqua, amber for demo, green for live
+   TYPE Outfit 600 headings, Inter text, JetBrains Mono for commands and output
+   LAYOUT purpose band (what, why, three stages), then the console full width, then evidence ledger, what is built, limits */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6edf5);--muted:light-dark(#4b5d72,#a3b3c6);--rule:light-dark(#d9e2ec,#24374d);--panel:light-dark(#f2f7fb,#11223a);--panel2:light-dark(#e8f0f7,#16294257);
+--sky:light-dark(#4fb3e8,#123f66);--skyink:light-dark(#0b1c30,#f2f7fc);
+--term:#0b1626;--termink:#d6e2ef;--termdim:#7f93ab;--prompt:#5fc0f0;--hl:#ffd479;--warn:#ff8a7a;--ok:#71dba0;
+--grpo:light-dark(#257de0,#338ced);--dapo:light-dark(#f47230,#e76624);--rloo:light-dark(#00b894,#00a888);--pred:light-dark(#d6383a,#eb6263);
+--demo:light-dark(#9a5b00,#f2b84b);--demobg:light-dark(#fff1d6,#3a2a0c);--live:light-dark(#0b7a3b,#71dba0);--livebg:light-dark(#dff5e8,#0f3321);
+--s1:light-dark(#a9bacd,#4d6582);--s2:light-dark(#8197b0,#6c86a5);--s3:light-dark(#5a7392,#8fa7c3);--s4:light-dark(#355170,#b5c8de);--s5:light-dark(#10223a,#e1ebf6);
+--p1:light-dark(#10223a,#dbe6f2);--p2:light-dark(#5a7392,#8fa7c3);--p3:light-dark(#a9bacd,#4d6582)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Outfit,Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);max-width:21ch}
+h2{font-size:clamp(26px,3vw,34px);max-width:30ch}
+h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:70ch}
+a{color:inherit;text-underline-offset:3px}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+code{font-size:.88em;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.wrap.wide{max-width:none}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);padding:8px max(5vw,16px)}
+.top .wrap{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap}
+.brand{font:600 19px Outfit,Inter,sans-serif;letter-spacing:-.01em;text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+.nav{display:flex;gap:2px;overflow-x:auto;flex:1 1 auto;scrollbar-width:none}
+.nav a{flex:none;text-decoration:none;font-size:15px;padding:8px 10px;border-radius:8px;color:var(--muted)}
+.nav a:hover{color:var(--ink);background:var(--panel)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.chip.demo{color:var(--demo);background:var(--demobg)}
+.chip.live{color:var(--live);background:var(--livebg)}
+.lang{display:inline-flex;border:1px solid var(--rule);border-radius:9px;padding:2px}
+.lang button{font:600 13px Inter,sans-serif;border:0;background:transparent;color:var(--muted);min-height:34px;min-width:40px;border-radius:7px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hero{background:var(--sky);color:var(--skyink)}
+.hero .grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.hero .lede{font-size:18px;margin-top:16px}
+.hero .why{margin-top:18px;font-size:16px}
+.hero .why b{display:block;font:600 18px Outfit,Inter,sans-serif;margin-bottom:4px}
+.hero .not{font-size:14px;opacity:.85}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{font:600 15px Inter,sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.sec{background:transparent;color:inherit;border-color:currentColor}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.seg button:focus-visible,.wf:focus-visible,.lang button:focus-visible{outline:2px solid var(--grpo);outline-offset:2px}
+.stages{display:grid;gap:12px}
+.stage{background:color-mix(in oklab,var(--bg) 90%,transparent);color:var(--ink);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px}
+.stage svg{grid-row:span 4}
+.stage>*:not(svg){grid-column:2}
+[hidden]{display:none!important}
+.stage h3{font-size:17px}
+.stage p{margin:0;font-size:14.5px}
+.stage .ev{font-size:13.5px;color:var(--muted)}
+.stage .ev b{color:var(--ink)}
+.stage a{font-size:14px;font-weight:600}
+.arrow{justify-self:center;color:var(--skyink);opacity:.7;line-height:0}
+section{border-top:1px solid var(--rule)}
+.modebar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-radius:12px;padding:12px 16px;margin-top:18px}
+.modebar.demo{background:var(--demobg)}
+.modebar.live{background:var(--livebg)}
+.modebar p{margin:0;font-size:15px;flex:1 1 30em}
+.modebar details{flex:1 1 100%;font-size:14px}
+.modebar summary{cursor:pointer;font-weight:600}
+.modebar pre{background:var(--term);color:var(--termink);padding:10px 12px;border-radius:8px;font-size:13px;overflow-x:auto;margin:8px 0 0}
+.console{display:grid;grid-template-columns:270px minmax(0,1fr);gap:0;border:1px solid var(--rule);border-radius:14px;overflow:hidden;margin-top:16px;background:var(--bg)}
+.rail{background:var(--panel);border-right:1px solid var(--rule);padding:12px 10px}
+.rail h3{font:600 13px Inter,sans-serif;color:var(--muted);margin:10px 8px 6px;letter-spacing:0}
+.rail .note{font-size:12.5px;color:var(--muted);margin:2px 8px 6px}
+.wf{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start;width:100%;text-align:left;background:transparent;border:0;border-radius:9px;padding:8px;cursor:pointer;color:var(--ink);font:500 14.5px/1.3 Inter,sans-serif}
+.wf .n{font:600 12px "JetBrains Mono",monospace;color:var(--muted);border:1px solid var(--rule);border-radius:6px;height:24px;display:grid;place-items:center}
+.wf:hover{background:color-mix(in oklab,var(--ink) 6%,transparent)}
+.wf[aria-current=true]{background:var(--ink);color:var(--bg)}
+.wf[aria-current=true] .n{color:var(--bg);border-color:color-mix(in oklab,var(--bg) 40%,transparent)}
+.wf small{display:block;font:400 12px "JetBrains Mono",monospace;opacity:.7;margin-top:2px}
+.main{padding:18px clamp(14px,2vw,24px) 22px}
+.kicker{font-size:13px;color:var(--muted);margin-bottom:4px}
+.main h2{font-size:clamp(22px,2.4vw,28px)}
+.what{margin-top:8px;font-size:15.5px}
+.params{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:12px 0 4px}
+.params .lab{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:10px;padding:3px;gap:3px;background:var(--panel)}
+.seg button{font:500 14px Inter,sans-serif;color:var(--ink);background:transparent;border:0;border-radius:7px;min-height:38px;padding:4px 11px;cursor:pointer}
+.seg button:hover{background:color-mix(in oklab,var(--ink) 8%,transparent)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg small{display:block;font-size:11.5px;opacity:.75;font-weight:400}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5em),1fr));gap:8px;margin:10px 0 2px}
+.cfg div{background:var(--panel);border-radius:9px;padding:8px 10px;font-size:13px;color:var(--muted)}
+.cfg b{display:block;color:var(--ink);font:600 15px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmd{position:relative;background:var(--term);color:var(--termink);border-radius:10px;margin-top:12px;padding:12px 54px 12px 14px;font-size:13px;line-height:1.6}
+.cmd .lbl{font:600 11.5px Inter,sans-serif;color:var(--termdim);display:block;margin-bottom:4px}
+.cmd code{display:block;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd code::before{content:"$ ";color:var(--prompt)}
+.cmd .shell{display:inline-flex;gap:2px;margin-left:8px}
+.cmd .shell button{font:600 11px Inter,sans-serif;background:transparent;color:var(--termdim);border:1px solid #24384f;border-radius:6px;min-height:26px;padding:0 8px;cursor:pointer}
+.cmd .shell button[aria-pressed=true]{background:#24384f;color:var(--termink)}
+.cmd .copy{position:absolute;top:8px;right:8px;font:600 12px Inter,sans-serif;background:#1d3150;color:var(--termink);border:0;border-radius:7px;min-height:32px;padding:0 10px;cursor:pointer}
+.actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
+.status{font-size:14px;color:var(--muted);flex:1 1 16em}
+.status.err{color:var(--pred)}
+.main{container-type:inline-size}
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+@container (min-width:1150px){.split{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.split .minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.term{background:var(--term);color:var(--termink);border-radius:10px;display:flex;flex-direction:column;height:400px}
+.term header{display:flex;justify-content:space-between;gap:8px;font:600 12px Inter,sans-serif;color:var(--termdim);padding:9px 12px;border-bottom:1px solid #1c2c42}
+.term pre{margin:0;padding:10px 12px;overflow:auto;flex:1;font-size:12.5px;line-height:1.55;white-space:pre}
+.term .c{color:var(--prompt)}
+.term .h{color:var(--hl)}
+.term .w{color:var(--warn)}
+.term .d{color:var(--termdim)}
+.term .t{color:var(--termdim);user-select:none}
+#term.running::after{content:"\258D";color:var(--prompt);margin-left:25px;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#term.running::after{animation:none}}
+.term .gi,.term .gs{display:inline-block;width:15px;height:15px;margin-right:7px;vertical-align:-2px;user-select:none}
+.term .gi{border:1.5px solid #7fb1dc;border-radius:50%;color:#9cc6ea;font:700 10px/12px Inter,sans-serif;text-align:center;cursor:help}
+.term .gi:hover,.term .gi:focus-visible{background:#7fb1dc;color:var(--term);outline:none}
+#gtip{position:fixed;z-index:50;display:none;max-width:min(340px,calc(100vw - 16px));background:var(--ink);color:var(--bg);font:13.5px/1.45 Inter,system-ui,sans-serif;border-radius:9px;padding:9px 11px;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
+.prog{height:3px;background:#1c2c42}
+.prog i{display:block;height:100%;width:0;background:var(--prompt);transition:width .2s linear}
+.res{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;min-height:160px}
+.res h3{font-size:16px;margin-bottom:6px}
+.res .bars,.res .scroll,.res .kv,.res .look{max-width:860px}
+.res .empty{color:var(--muted);font-size:14px}
+.look{margin-top:12px;font-size:14.5px;background:var(--panel);border-radius:10px;padding:10px 14px}
+.look b{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.fig{position:relative;width:100%}
+.fig>svg{display:block;width:100%;height:100%}
+svg text{font:12.5px Inter,system-ui,sans-serif;fill:var(--ink)}
+svg .m{fill:var(--muted)}
+svg .lbl{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.4;border-radius:8px;padding:7px 9px;max-width:240px;opacity:0;transition:opacity .1s;z-index:3}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr));gap:12px}
+.mini h4{margin:0 0 2px;font:600 13px Inter,sans-serif}
+.mini .v{font:600 13px Inter,sans-serif;color:var(--muted)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5em),1fr));gap:8px;margin-bottom:10px}
+.kv div{background:var(--panel);border-radius:9px;padding:8px 10px;font-size:12.5px;color:var(--muted)}
+.kv .big{font-size:22px;color:var(--ink);white-space:nowrap}
+.bars{display:grid;gap:6px;margin-top:6px}
+.brow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.4em;gap:8px;align-items:center;font-size:13px}
+.brow .track{display:flex;height:16px;gap:2px;background:color-mix(in oklab,var(--ink) 5%,transparent);border-radius:4px}
+.brow .track span{height:100%;border-radius:3px}
+.brow .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend i.dash{height:0;border-top:2px dashed var(--pred);border-radius:0;width:16px;vertical-align:3px}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th,table.t td{padding:5px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-weight:600;color:var(--muted);font-size:12px}
+.verdict{font-weight:600;border-radius:6px;padding:1px 6px;font-size:12px}
+.verdict.improved{background:var(--livebg);color:var(--live)}
+.verdict.worse{background:color-mix(in oklab,var(--pred) 18%,transparent);color:var(--pred)}
+.verdict.unclear{background:var(--panel);color:var(--muted)}
+.scroll{overflow-x:auto}
+.claims{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:14px;margin-top:18px}
+.claim{border:1px solid var(--rule);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.claim .big{font-size:30px}
+.claim p{margin:0;font-size:15px}
+.claim .how{font-size:13.5px;color:var(--muted)}
+.claim .links{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:auto;padding-top:6px;font-size:14px;font-weight:600}
+.claim .links button{font:600 14px Inter,sans-serif;background:none;border:0;padding:0;color:var(--grpo);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26em),1fr));gap:clamp(20px,3vw,40px);margin-top:26px}
+.mods{display:grid;gap:7px;margin-top:10px}
+.mod{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.mod a{font-family:"JetBrains Mono",monospace;font-size:13px}
+.mod .bar{height:14px;background:var(--grpo);border-radius:3px}
+.mod .d{grid-column:2/4;font-size:13px;color:var(--muted);margin-top:-4px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:10px;margin-top:14px}
+.facts div{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.facts .big{font-size:26px;color:var(--ink)}
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:14px;margin-top:18px}
+.limits div{background:var(--panel);border-radius:10px;padding:14px 16px}
+.limits h3{margin-bottom:6px;font-size:17px}
+.limits p{font-size:14.5px;margin:0}
+footer{background:var(--panel);font-size:14px;color:var(--muted)}
+footer p{max-width:95ch}
+@media(max-width:980px){.console{grid-template-columns:minmax(0,1fr)}.rail{border-right:0;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:4px 6px;padding:8px 10px 12px}.rail h3{flex-basis:100%;margin:8px 4px 2px}.rail .note{display:none}.wf{flex:0 1 auto;width:auto;grid-template-columns:24px auto;padding:6px 8px;border:1px solid var(--rule);background:var(--bg)}.wf small{display:none}}
+@media(max-width:860px){.hero .grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top .nav{order:3;flex-basis:100%}.term{min-height:260px;max-height:360px}.brow{grid-template-columns:6.5em minmax(0,1fr) 4.8em}}
+@media(prefers-reduced-motion:reduce){.prog i,.tip{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="wrap">
+<a class="brand" href="#about"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="var(--ink)"/><path d="M6 18 L10 12 L14 14 L20 7" fill="none" stroke="var(--bg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ScaleLab</a>
+<nav class="nav" aria-label="Sections"><a href="#about" data-t="nav.about"></a><a href="#console" data-t="nav.console"></a><a href="#evidence" data-t="nav.evidence"></a><a href="#built" data-t="nav.built"></a><a href="#limits" data-t="nav.limits"></a></nav>
+<span class="chip demo" id="mode-chip"><i></i><span></span></span>
+<div class="lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="tr">TR</button></div>
+</div>
+</header>
+
+<main>
+<section class="band hero" id="about" style="border-top:0">
+<div class="wrap grid2">
+<div>
+<h1 data-t="hero.title"></h1>
+<p class="lede" data-t="hero.lede"></p>
+<div class="why"><b data-t="hero.whyH"></b><span data-t="hero.why"></span></div>
+<p class="not" data-t="hero.not"></p>
+<div class="ctas"><a class="btn pri" href="#console" data-t="cta.console"></a><a class="btn sec" href="#evidence" data-t="cta.evidence"></a></div>
+</div>
+<div class="stages" id="stages"></div>
+</div>
+</section>
+
+<section class="band" id="console">
+<div class="wrap wide">
+<h2 data-t="console.h"></h2>
+<p data-t="console.p" style="margin-top:10px"></p>
+<div class="modebar demo" id="modebar"></div>
+<div class="console">
+<nav class="rail" id="rail" aria-label="Workflows"></nav>
+<div class="main">
+<div class="kicker" id="wf-kicker"></div>
+<h2 id="wf-title"></h2>
+<p class="what" id="wf-what"></p>
+<div class="params" id="wf-params"></div>
+<div class="cfg" id="wf-cfg"></div>
+<div class="cmd" id="wf-cmd"><span class="lbl"><span data-t="cmd"></span> <span class="shell" id="shell" role="group"></span></span><div id="wf-cmds"></div><button class="copy" id="copy" data-t="copy"></button></div>
+<div class="actions">
+<button class="btn pri" id="go"></button>
+<button class="btn sec" id="skip" data-t="btn.skip" hidden></button>
+<div class="seg" id="speed" role="group"></div>
+<span class="status" id="status" role="status"></span>
+</div>
+<div class="split">
+<div class="term"><header><span id="term-title"></span><span id="term-clock" class="mono"></span></header><div class="prog"><i id="prog"></i></div><pre id="term" tabindex="0" aria-live="off"></pre></div>
+<div class="res" id="res"></div>
+</div>
+<div class="look"><b data-t="look"></b><span id="wf-look"></span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="evidence">
+<div class="wrap">
+<h2 data-t="ev.h"></h2>
+<p data-t="ev.p" style="margin-top:10px"></p>
+<div class="claims" id="claims"></div>
+<div class="cols">
+<div>
+<h3 data-t="ev.baH"></h3>
+<p class="how" data-t="ev.baP" style="font-size:14px;color:var(--muted);margin-top:4px"></p>
+<div class="fig" id="fig-ba" style="height:300px"><svg></svg><div class="tip"></div></div>
+<div class="legend" id="ba-legend"></div>
+</div>
+<div>
+<h3 data-t="ev.costH"></h3>
+<p class="how" data-t="ev.costP" style="font-size:14px;color:var(--muted);margin-top:4px"></p>
+<div class="bars" id="cost-bars"></div>
+<div class="legend"><span><i style="background:var(--p1)"></i><span data-t="ph.gen"></span></span><span><i style="background:var(--p2)"></i><span data-t="ph.lp"></span></span><span><i style="background:var(--p3)"></i><span data-t="ph.train"></span></span></div>
+<h3 data-t="ev.a100H" style="margin-top:18px"></h3>
+<div class="bars" id="a100-bars"></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="built">
+<div class="wrap">
+<h2 data-t="built.h"></h2>
+<p data-t="built.p" style="margin-top:10px"></p>
+<div class="facts" id="facts"></div>
+<div class="cols">
+<div><h3 data-t="built.modsH"></h3><div class="mods" id="mods"></div></div>
+<div><h3 data-t="built.flowH"></h3><p data-t="built.flowP" style="font-size:15px;margin-top:6px"></p><div class="fig" id="fig-flow" style="height:270px"><svg></svg></div></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="limits">
+<div class="wrap">
+<h2 data-t="lim.h"></h2>
+<div class="limits" id="lims"></div>
+</div>
+</section>
+</main>
+
+<footer class="band">
+<div class="wrap"><p id="foot"></p></div>
+</footer>
+
+<script>
+{
+const GH='https://github.com/Argo-Navis-Lab/scalelab/blob/main/', HF='https://huggingface.co/datasets/argo-navis-research-laboratory/scalelab-runs';
+const SIZES=['m1','m2','m3','m4','m5'], ALG={grpo:'GRPO',dapo:'DAPO-style',rloo:'RLOO'};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=x=>(Math.round(x*10)/10).toFixed(1), sg=x=>(x>=0?'+':'−')+f1(Math.abs(x)), mn=x=>x<0?'−'+f1(-x):f1(x);
+const lin=(a,b,c,d)=>x=>c+(x-a)/(b-a)*(d-c);
+
+/* ---------- words, in both languages ---------- */
+const I={en:{
+'nav.about':'What & why','nav.console':'Console','nav.evidence':'Evidence','nav.built':'What is built','nav.limits':'Limits',
+'mode.demo':'Demonstration','mode.live':'Live',
+'mode.demoP':'<b>Demonstration mode.</b> Nothing runs right now: the console replays what each command really printed when it was recorded, at its real speed, and draws the runs\' own telemetry. Lab workflows were recorded on {lab} on {date}; the T4 runs come from the public dataset.',
+'mode.liveP':'<b>Live mode.</b> Connected to ScaleLab on this computer (127.0.0.1). Buttons run the real commands; output and telemetry stream in as they are written.',
+'mode.how':'How to run it live on your computer',
+'mode.howP':'Install uv (docs.astral.sh/uv), then clone the repository, download the public runs once, and start the console server. It opens this page at 127.0.0.1:8770 in live mode. Works on macOS, Linux and Windows.',
+'hero.title':'ScaleLab measures what reinforcement learning costs, and what it buys',
+'hero.lede':'ScaleLab is a measurement lab for reinforcement learning (RL) on small language models. It asks one question: when you train a model with RL, how much better does it get as you spend more compute, and how does that change with model size? Every run is priced before it starts, watched while it runs, and compared with confidence intervals afterwards.',
+'hero.whyH':'Why it exists',
+'hero.why':'RL results are expensive to get and easy to misread. One lucky random seed, a comparison that quietly gives one method more compute, or a run that stalls without anyone noticing can all look like progress. ScaleLab turns each of these risks into a measurement, at a scale one person can afford: models of 0.8M to 59.5M parameters, one task with exactly right or wrong answers (multi-digit multiplication), a laptop and one rented T4 GPU.',
+'hero.not':'It is not an RL training library like TRL or verl. Its findings are about method at small scale, not claims about frontier models.',
+'cta.console':'Open the console','cta.evidence':'See the evidence',
+'st.beforeH':'Before a run: predict','st.beforeP':'A cost model calibrated on the machine prices every run: seconds per step, compute, memory, and where the time goes.','st.beforeE':'<b>4.1%</b> average error on 28 held-out T4 runs','st.beforeA':'Predict a run',
+'st.duringH':'During a run: watch','st.duringP':'Every step records {m} measurements (reward, time split, gradients, numerics), and online detectors raise an alarm when training spikes, stalls or collapses.','st.duringE':'<b>{n}</b> public RL runs with every step recorded','st.duringA':'Watch a T4 run',
+'st.afterH':'After a run: compare and forecast','st.afterP':'Seeds paired, problems bootstrapped, "equal" defined explicitly, and scaling fits tested on sizes they never saw.','st.afterE':'<b>+4.7</b> vs <b>+0.4</b> points: one comparison, two definitions of equal','st.afterA':'Compare recipes',
+'console.h':'Operate ScaleLab',
+'console.p':'Pick a workflow on the left, set its parameters, and read the exact command it runs. Start it and follow the output and the run\'s telemetry, then read what the result means. Workflows 1 to 9 are the real lab loop on a laptop; 10 to 14 work on the 90 public GPU runs.',
+'group.lab':'In the lab: a laptop CPU, seconds to minutes','group.data':'The evidence: 90 public T4 GPU runs',
+'note.lab':'Recorded on {lab}, {date}','note.data':'From the public dataset',
+'cmd':'Command','copy':'Copy','copied':'Copied','cfgH':'Configuration',
+'btn.replay':'▶ Replay recording','btn.run':'▶ Run on this computer','btn.stop':'■ Stop','btn.skip':'Skip to end','btn.again':'↺ Replay again','btn.runAgain':'↺ Run again',
+'speed.1':'Real time','speed.4':'4×','speed.20':'20×',
+'status.idle':'Ready.','status.demoIdle':'Ready to replay the recording ({s} s at real speed).','status.t4Idle':'Ready to replay {h} of GPU time in about 30 seconds.',
+'status.replay':'Replaying the recording…','status.running':'Running on this computer…','status.done':'Finished: exit code {code}, {s} s.','status.t4Done':'Replay finished: {n} steps, {h} of T4 time.','status.failed':'Stopped with exit code {code}.',
+'status.norec':'This combination was not recorded, so it can only run live. Copy the command, or start the local server.','status.nows':'Run workflow 1 (train a warm start) first: this one starts from it.','status.busy':'Another workflow is already running on the server.','status.neterr':'Lost the connection to the local server.','status.nodata':'The public runs are not on this computer yet. Download them once (312 MB), then restart the server:','os.sh':'macOS / Linux','os.ps':'Windows (PowerShell)','status.stopped':'Stopped. The command keeps running on the server until it ends.','live.sink':'Live: score and reward come from the printed lines; the other charts fill as ScaleLab\'s telemetry sink writes its files (every 30 s, and at the end).',
+'term.out':'Output','term.rec':'recorded output, replayed','term.live':'live output','term.tel':'recorded telemetry, one line per shown step (not console output)',
+'res.title':'Result','res.wait':'The result appears here as the run produces it.','res.working':'Working… {s} s. The result appears as soon as the command prints it.','ws.already':'Already trained: this exact run (same settings, seed and code) exists, so nothing ran again. Workflows 2 to 9 start from it.','ws.note':'Each point is one training step\'s time, from the run\'s own recorded telemetry. This short run prints nothing between its start and its end, so the chart shows it working.','live.sinkWs':'Live: this short run prints its result at the end; the chart fills as ScaleLab\'s telemetry sink writes its files (every 30 s, and at the end).',
+'look':'What to look for',
+'p.algo':'Recipe','p.other':'Compare GRPO with','p.at':'Hold equal','p.hide':'Hide from the formula','p.size':'Model size',
+'o.flops':'Equal compute','o.flopsS':'same FLOPs','o.samples':'Equal practice','o.samplesS':'same answers','o.m5':'m5','o.m5S':'fit m1–m4','o.m4':'m4 and m5','o.m4S':'fit m1–m3',
+'ph.gen':'Writing answers (generate)','ph.lp':'Scoring answers (log-probs)','ph.train':'Learning (train)',
+'ch.reward':'Reward: share of training answers right','ch.flat':'Problems with nothing to learn','ch.step':'Seconds per step','ch.score':'Test score, points','ch.split':'Where this step\'s time goes','ch.loss':'Loss',
+'u.points':'points out of 100','u.step':'training step','u.work':'compute spent (FLOPs, log scale)',
+'k.steps':'Steps','k.time':'Time','k.tokens':'Tokens','k.score':'Test score','k.gpu':'GPU time','k.model':'Model','k.params':'Parameters','k.budget':'Compute budget','k.batch':'Answers a step','k.lr':'Learning rate','k.algo':'Recipe','k.alarms':'Detector warnings','k.started':'Recorded','k.hw':'Hardware','k.precision':'Numbers','k.step':'Step','k.flat':'Nothing to learn',
+'wf.warmstart.t':'Train a small model from scratch','wf.warmstart.w':'Trains model m1 (0.8M parameters) on 1 million tokens of worked 2-digit arithmetic. This "warm start" is what every RL run begins from. The run gets a fingerprint from its settings, random seed and code version, so the same experiment is never run twice by accident.','wf.warmstart.l':'The run id and the code version at the top (clean means no uncommitted edits), then the final loss and the 64.5% test score on 2-digit problems.',
+'wf.grade.t':'Test the model','wf.grade.w':'Grades the warm start on 1,000 fixed problems, split by operation, each score with its error margin. These eval sets never change, so every later score is comparable.','wf.grade.l':'Addition and subtraction are mostly right; multiplication (*) is about 6%. That gap is what reinforcement learning will try to close.',
+'wf.calibrate.t':'Measure this computer','wf.calibrate.w':'Times the building blocks a model is made of (matrix multiplies, copies, attention, one-token decoding) on this machine, then fits the cost model\'s efficiency and launch-overhead terms to those timings.','wf.calibrate.l':'The error per kind of operation: decoding fits to a few percent, attention worst. The same procedure on the T4 is what reached 4.1% on whole training steps.',
+'wf.predict.t':'Predict a run\'s cost before running it','wf.predict.w':'Prices a 20-step RL run that does not exist yet: seconds per step, which phase dominates and what limits it, compute operations, and whether it fits a session.','wf.predict.l':'Switch the recipe: DAPO-style and RLOO need no reference model, so their scoring phase costs half of GRPO\'s.',
+'wf.rl.t':'Train with reinforcement learning','wf.rl.w':'Runs 20 RL steps from the warm start. Each step the model answers 64 multiplication problems 8 times; right answers are rewarded, and the model learns to make them more likely. The test score is checked at steps 0, 1, 2, 3, 6, 10, 18 and 20.','wf.rl.l':'Twenty steps are far too few to improve, and the next workflows show how ScaleLab says so instead of reporting noise. Most problems give nothing to learn: all 8 answers score the same.',
+'wf.validate.t':'Check the predictions against reality','wf.validate.w':'Compares every timed run on this machine with what the cost model predicted for it, phase by phase.','wf.validate.l':'On a laptop CPU the step error is above the 15% target, and the tool says so in its verdict. DAPO-style\'s scoring and learning are over-priced here: it drops problems whose answers all scored alike and skips those phases for them, which the model prices as a full batch. On the T4 the model was built for, the step error is 4.1%.',
+'wf.gains.t':'Did the model actually improve?','wf.gains.w':'Compares each eval set before and after training, problem by problem, with 95% intervals. A gain counts only if its whole interval is above zero.','wf.gains.l':'Verdicts: "unclear" when the interval includes zero, which is all 20 steps can show. "worse" catches side effects: subtraction got worse although only multiplication was trained.',
+'wf.change.t':'Should I build this speed-up?','wf.change.w':'Predicts what sorting answers by length and trimming wasted padding would save, then measures it for real: the same steps without and with the change.','wf.change.l':'Predicted against measured speed-up, and whether the prediction held inside the error the tool said to expect. On the T4, 12 of the 13 changes it said to build paid off.',
+'wf.collapse.t':'Break a run on purpose','wf.collapse.w':'The same RL run with the learning rate 5,000 times too high. The online detectors watch the telemetry every step and raise an alarm when training collapses.','wf.collapse.l':'The test score drops to zero at once, then the WARN collapse line: nearly every problem\'s 8 answers score alike, so nothing is left to learn.',
+'wf.t4.t':'Watch a real T4 training run','wf.t4.w':'Replays one of the 90 public runs (seed 0) from its own recorded telemetry: every step\'s reward, time split and the test scores as they happened on the T4 GPU. Hours of GPU time pass in about 30 seconds.','wf.t4.l':'Writing answers takes most of each step, the test score climbs in steps at its gradings, and DAPO-style runs far more steps on the same compute budget.',
+'wf.versus.t':'Compare two recipes fairly','wf.versus.w':'Pairs runs by size and seed, reads both at the same point (equal compute or equal number of practice answers), and bootstraps the per-problem differences over seeds and problems.','wf.versus.l':'At equal compute DAPO-style wins at every size; at equal practice the gap mostly disappears. It gets more practice for the same money, rather than learning more from each answer.',
+'wf.joint.t':'Fit one formula to every size','wf.joint.w':'Fits one family of sigmoid curves, six numbers in all, to every test result of 25 runs across five sizes at once. Each size\'s curve comes from its size and its own starting score.','wf.joint.l':'The residuals line: how far, on average, the curves sit from the measured results.',
+'wf.backtest.t':'Forecast a size the formula never saw','wf.backtest.w':'Hides the largest size, fits the formula on the rest, and forecasts the hidden size\'s whole training from its starting score alone, then sets the forecast beside what was measured.','wf.backtest.l':'Hiding m4 and m5 (forecasting m4): close over the run, ending a little low. Hiding m5: starts close, then drifts about 3.5 points too optimistic for GRPO. Useful one size ahead, not further.',
+'wf.power.t':'How many repeats are enough?','wf.power.w':'Measures how much the final score varies across 5 random seeds of the same run, then works out the chance that 5 seeds a side detect a 3-point difference.','wf.power.l':'The spread across seeds (sd) and the power line: whether the study was big enough before trusting its conclusions.',
+'kick.lab':'Lab workflow {n} of 9 · runs on a laptop CPU','kick.data':'Evidence workflow {n} · reads the 90 public T4 runs',
+'r.ws':'Warm start trained','r.grade':'Score by operation','r.cal':'Cost model error by kind of operation','r.pred':'Predicted step: where the time goes','r.val':'Predicted against measured, per run','r.gains':'Before and after, with 95% intervals','r.change':'Padding cut: predicted against measured','r.collapse':'The alarm','r.versus':'{o} minus GRPO, points, with 95% intervals','r.joint':'One formula through every size','r.backtest':'Forecast against measured','r.power':'Final scores of 5 seeds, per size',
+'r.verdict':'Verdict','gloss.label':'What this line means','r.before':'Before','r.after':'After','ev.digits':'{d}-digit','ev.all':'all','r.pred2':'Predicted','r.meas':'Measured','r.noAlarm':'No alarm yet.',
+'r.vsTake':'Gap per size; bars crossing zero cannot tell the two apart.','r.forecast':'forecast','r.real':'real','r.used':'used to fit',
+'r.endF':'Forecast end score','r.endM':'Measured end score','r.heldRms':'Average gap over the hidden results','r.resid':'Average gap, formula to results','r.over':'over {n} test results',
+'r.sd':'Spread across seeds','r.mean':'Mean final score',
+'ev.h':'The evidence: each claim, its number, and where it comes from',
+'ev.p':'Every number on this page is computed from the public runs with ScaleLab\'s own analysis code, or quoted from the write-ups, which say how it was measured. Each claim links to the workflow that reproduces it, the write-up and the code.',
+'ev.baH':'RL raised the test score at every size, and gained less on bigger models','ev.baP':'Score on 653 fixed multiplication problems (4 and 5 digits), before RL and after, mean of 5 seeds with 95% intervals.',
+'ev.costH':'Seconds per T4 training step: predicted against measured','ev.costP':'Three example RL steps (m1–m3). The cost model never saw these runs.',
+'ev.a100H':'How much faster each phase ran on an A100 (2.4× the T4\'s compute)',
+'c.see':'Reproduce in the console','c.wu':'Write-up','c.code':'Code',
+'c1.n':'4.1%','c1.p':'average error predicting whole training steps on a T4, by a model fit only to single-operation benchmarks.','c1.h':'28 held-out runs; 13.2% on an A100. On a laptop CPU it misses by about 30%, and says so.',
+'c2.n':'1.00–1.18×','c2.p':'speed-up of answer generation on a GPU with 2.4× the compute: at this scale, sampling is bound by kernel launches, not arithmetic.','c2.h':'Log-probs and training sped up 2.1–5.5× on the same A100.',
+'c3.n':'12 of 13','c3.p':'changes the cost model said to build paid off; the 8 it said to skip were slower or inside its error.','c3.h':'Exact speed-ups landed inside its error band in 10 of 21 cases.',
+'c4.n':'1.4–1.6','c4.p':'points: how far one six-number formula sits from 350–410 test results per recipe, across five sizes.','c4.h':'Only m1 bends toward a ceiling; from m2 up the ceiling cannot be read from these runs.',
+'c5.n':'+3.5','c5.p':'points too optimistic: the formula fit on m1–m4 forecasts m5. Fit on m1–m3, it forecasts m4 within 1.5 points on average.','c5.h':'All three recipes over-forecast m5\'s end, by 2.2 to 3.7 points.',
+'c6.n':'+4.7 / +0.4','c6.p':'points DAPO-style leads GRPO on m5 at equal compute, and at equal practice. The win comes from more practice for the same compute.','c6.h':'Equal compute: +3.6 to +7.0 at every size. Equal practice: none detected.',
+'built.h':'What is built','built.p':'ScaleLab is the code that does all of the above, end to end: configuration and fingerprinting, RL training with four recipes, telemetry and detectors, a calibrated cost model, sweeps and a worker, and the statistics. Every number on this page came out of it.',
+'f.lines':'lines of Python in the package','f.tests':'test functions in {f} files','f.commits':'commits, {a} to {b}','f.runs':'public runs with every step recorded',
+'built.modsH':'The package, by module','built.flowH':'How a run flows through it','built.flowP':'One config becomes a fingerprinted run; the cost model prices it, the loop trains it while telemetry and detectors watch it, and the analysis reads what it recorded.',
+'mod.rl':'RL loop, sampling, GRPO / DAPO-style / RLOO losses, gradings','mod.costmodel':'Op graph, roofline timing, calibration, step and memory models','mod.core':'Configs, fingerprints, registry, checkpoints, sweeps','mod.telemetry':'Per-step metrics, timing, online anomaly detectors','mod.analysis':'Bootstrap intervals, versus, scaling fits, reports, export','mod.bench':'Microbenchmarks that calibrate the cost model','mod.tasks':'Arithmetic and Countdown tasks, verifiers','mod.models':'The m1–m7 transformer ladder','mod.cli.py':'The scalelab command line: every workflow above',
+'flow.cfg':'config','flow.hash':'fingerprint','flow.cost':'cost model','flow.loop':'training loop','flow.tel':'telemetry + detectors','flow.reg':'registry + gradings','flow.ana':'analysis',
+'lim.h':'What this does not show',
+'l1.h':'Small models','l1.p':'0.8 to 59.5 million parameters, trained from scratch, character-level. Nothing here says how a billion-parameter model behaves.',
+'l2.h':'One task','l2.p':'Multiplication at 4 and 5 digits (653 problems), one learning rate, one warm start per size.',
+'l3.h':'Forecasts drift','l3.p':'Close one size ahead, about 3.5 points too optimistic for the largest model. Only one formula shape was tried.',
+'l4.h':'Not decided in advance','l4.p':'The formula, its fitting choices and the backtests were chosen after the data existed. The eval problems were seen while designing the study, though never trained on.',
+'l5.h':'DAPO-style is five changes','l5.p':'A variant of DAPO that never refills its batch, and differs from GRPO in clipping, KL, loss averaging, overlong shaping and filtering at once. Equal wall-clock time was not measured cleanly.',
+'l6.h':'Demonstration is replay','l6.p':'Without the local server this page runs nothing: it replays recorded output and telemetry. Recordings are real but fixed; a new run on another machine will differ in timings.',
+'foot':'Data: the <a href="'+HF+'">scalelab-runs</a> dataset (90 runs on one NVIDIA T4, CC BY 4.0). Code: <a href="https://github.com/Argo-Navis-Lab/scalelab">github.com/Argo-Navis-Lab/scalelab</a> (Apache-2.0). Lab recordings: real commands run on {lab}, {date}; paths shortened to $SCALELAB_HOME. Analyses recomputed with ScaleLab\'s own code; forecast ranges from 4,000 seed resamples; intervals are 95%.'
+},tr:{
+'nav.about':'Ne ve neden','nav.console':'Konsol','nav.evidence':'Kanıtlar','nav.built':'Neler inşa edildi','nav.limits':'Sınırlar',
+'mode.demo':'Gösterim','mode.live':'Canlı',
+'mode.demoP':'<b>Gösterim modu.</b> Şu anda hiçbir şey çalışmıyor: konsol, her komutun kaydedildiği anda gerçekten yazdırdığı çıktıyı gerçek hızında yeniden oynatır ve çalıştırmaların kendi telemetrisini çizer. Laboratuvar iş akışları {date} tarihinde {lab} üzerinde kaydedildi; T4 çalıştırmaları herkese açık veri setinden geliyor.',
+'mode.liveP':'<b>Canlı mod.</b> Bu bilgisayardaki ScaleLab\'a bağlı (127.0.0.1). Düğmeler gerçek komutları çalıştırır; çıktı ve telemetri yazıldıkça akar.',
+'mode.how':'Kendi bilgisayarınızda canlı çalıştırmak için',
+'mode.howP':'uv\'yi kurun (docs.astral.sh/uv), ardından depoyu klonlayın, herkese açık çalıştırmaları bir kez indirin ve konsol sunucusunu başlatın. Sunucu bu sayfayı 127.0.0.1:8770 adresinde canlı modda açar. macOS, Linux ve Windows\'ta çalışır.',
+'hero.title':'ScaleLab, pekiştirmeli öğrenmenin neye mal olduğunu ve ne kazandırdığını ölçer',
+'hero.lede':'ScaleLab, küçük dil modellerinde pekiştirmeli öğrenme (reinforcement learning, RL) için bir ölçüm laboratuvarıdır. Tek bir soru sorar: bir modeli RL ile eğittiğinizde, daha fazla hesaplama harcadıkça model ne kadar iyileşir ve bu, model büyüklüğüyle nasıl değişir? Her çalıştırmanın maliyeti başlamadan önce tahmin edilir, çalışırken izlenir ve sonrasında güven aralıklarıyla karşılaştırılır.',
+'hero.whyH':'Neden var',
+'hero.why':'RL sonuçlarını elde etmek pahalı, yanlış okumak kolaydır. Şanslı tek bir rastgele seed, bir yönteme sessizce daha fazla hesaplama veren bir karşılaştırma ya da kimse fark etmeden duran bir eğitim, ilerleme gibi görünebilir. ScaleLab bu risklerin her birini bir ölçüme dönüştürür, hem de tek bir kişinin karşılayabileceği ölçekte: 0,8M ile 59,5M parametre arası modeller, cevapları kesin doğru ya da yanlış olan tek bir görev (çok basamaklı çarpma), bir dizüstü bilgisayar ve kiralık tek bir T4 GPU.',
+'hero.not':'TRL veya verl gibi bir RL eğitim kütüphanesi değildir. Bulguları küçük ölçekte yöntemle ilgilidir; en büyük modeller hakkında iddia içermez.',
+'cta.console':'Konsolu aç','cta.evidence':'Kanıtları gör',
+'st.beforeH':'Çalıştırmadan önce: tahmin','st.beforeP':'Makinede kalibre edilen bir maliyet modeli her çalıştırmayı fiyatlar: adım başına saniye, hesaplama, bellek ve zamanın nereye gittiği.','st.beforeE':'Daha önce görülmemiş 28 T4 çalıştırmasında ortalama <b>%4,1</b> hata','st.beforeA':'Bir çalıştırmayı tahmin et',
+'st.duringH':'Çalışırken: izleme','st.duringP':'Her adım {m} ölçüm kaydeder (ödül, zaman dağılımı, gradyanlar, sayısal sağlık) ve çevrimiçi dedektörler eğitim sıçradığında, durduğunda ya da çöktüğünde alarm verir.','st.duringE':'Her adımı kaydedilmiş <b>{n}</b> herkese açık RL çalıştırması','st.duringA':'Bir T4 çalıştırmasını izle',
+'st.afterH':'Sonrasında: karşılaştırma ve öngörü','st.afterP':'Seed\'ler eşleştirilir, problemler bootstrap ile yeniden örneklenir, "eşit"in ne olduğu açıkça tanımlanır ve ölçekleme eğrileri hiç görmedikleri boyutlarda test edilir.','st.afterE':'<b>+4,7</b> ve <b>+0,4</b> puan: aynı karşılaştırma, iki farklı "eşit" tanımı','st.afterA':'Yöntemleri karşılaştır',
+'console.h':'ScaleLab\'ı çalıştırın',
+'console.p':'Soldan bir iş akışı seçin, parametrelerini ayarlayın ve çalıştıracağı komutun tam halini okuyun. Başlatın; çıktıyı ve çalıştırmanın telemetrisini izleyin, ardından sonucun ne anlama geldiğini okuyun. 1-9 arası iş akışları dizüstü bilgisayardaki gerçek laboratuvar döngüsüdür; 10-14 arası 90 herkese açık GPU çalıştırması üzerinde çalışır.',
+'group.lab':'Laboratuvarda: dizüstü CPU, saniyeler ile dakikalar','group.data':'Kanıtlar: 90 herkese açık T4 GPU çalıştırması',
+'note.lab':'{lab} üzerinde kaydedildi, {date}','note.data':'Herkese açık veri setinden',
+'cmd':'Komut','copy':'Kopyala','copied':'Kopyalandı','cfgH':'Yapılandırma',
+'btn.replay':'▶ Kaydı oynat','btn.run':'▶ Bu bilgisayarda çalıştır','btn.stop':'■ Durdur','btn.skip':'Sona atla','btn.again':'↺ Yeniden oynat','btn.runAgain':'↺ Yeniden çalıştır',
+'speed.1':'Gerçek hız','speed.4':'4×','speed.20':'20×',
+'status.idle':'Hazır.','status.demoIdle':'Kayıt oynatılmaya hazır (gerçek hızda {s} sn).','status.t4Idle':'{h} GPU süresi yaklaşık 30 saniyede oynatılmaya hazır.',
+'status.replay':'Kayıt oynatılıyor…','status.running':'Bu bilgisayarda çalışıyor…','status.done':'Bitti: çıkış kodu {code}, {s} sn.','status.t4Done':'Oynatma bitti: {n} adım, {h} T4 süresi.','status.failed':'{code} çıkış koduyla durdu.',
+'status.norec':'Bu kombinasyon kaydedilmedi, bu yüzden yalnızca canlı çalışabilir. Komutu kopyalayın ya da yerel sunucuyu başlatın.','status.nows':'Önce 1. iş akışını (warm start eğitimi) çalıştırın: bu iş akışı onunla başlar.','status.busy':'Sunucuda zaten başka bir iş akışı çalışıyor.','status.neterr':'Yerel sunucuyla bağlantı kesildi.','status.nodata':'Herkese açık çalıştırmalar henüz bu bilgisayarda yok. Bir kez indirin (312 MB), sonra sunucuyu yeniden başlatın:','os.sh':'macOS / Linux','os.ps':'Windows (PowerShell)','status.stopped':'Durduruldu. Komut, bitene kadar sunucuda çalışmaya devam eder.','live.sink':'Canlı: puan ve ödül yazdırılan satırlardan gelir; diğer grafikler ScaleLab\'ın telemetri yazıcısı dosyalarını yazdıkça dolar (30 saniyede bir ve sonda).',
+'term.out':'Çıktı','term.rec':'kaydedilmiş çıktı, yeniden oynatılıyor','term.live':'canlı çıktı','term.tel':'kaydedilmiş telemetri, gösterilen her adım için bir satır (konsol çıktısı değildir)',
+'res.title':'Sonuç','res.wait':'Sonuç, çalıştırma ürettikçe burada görünür.','res.working':'Çalışıyor… {s} sn. Sonuç, komut onu yazdırır yazdırmaz görünür.','ws.already':'Zaten eğitildi: bu çalıştırma (aynı ayarlar, seed ve kod) mevcut, bu yüzden yeniden çalıştırılmadı. 2-9 arası iş akışları ondan başlar.','ws.note':'Her nokta bir eğitim adımının süresi; çalıştırmanın kendi kaydedilmiş telemetrisinden. Bu kısa çalıştırma başlangıcı ile sonu arasında hiçbir şey yazdırmaz, bu yüzden grafik onun çalıştığını gösterir.','live.sinkWs':'Canlı: bu kısa çalıştırma sonucunu sonda yazdırır; grafik, ScaleLab\'ın telemetri yazıcısı dosyalarını yazdıkça dolar (30 saniyede bir ve sonda).',
+'look':'Nelere bakmalı',
+'p.algo':'Yöntem','p.other':'GRPO ile karşılaştır','p.at':'Eşit tutulan','p.hide':'Formülden gizle','p.size':'Model boyutu',
+'o.flops':'Eşit hesaplama','o.flopsS':'aynı FLOP','o.samples':'Eşit pratik','o.samplesS':'aynı cevap sayısı','o.m5':'m5','o.m5S':'m1–m4 ile uydur','o.m4':'m4 ve m5','o.m4S':'m1–m3 ile uydur',
+'ph.gen':'Cevap üretme (generate)','ph.lp':'Cevapları puanlama (log-prob)','ph.train':'Öğrenme (train)',
+'ch.reward':'Ödül: doğru eğitim cevaplarının oranı','ch.flat':'Öğrenilecek bir şey olmayan problemler','ch.step':'Adım başına saniye','ch.score':'Test puanı','ch.split':'Bu adımın süresi nereye gidiyor','ch.loss':'Kayıp (loss)',
+'u.points':'100 üzerinden puan','u.step':'eğitim adımı','u.work':'harcanan hesaplama (FLOP, log ölçek)',
+'k.steps':'Adım','k.time':'Süre','k.tokens':'Token','k.score':'Test puanı','k.gpu':'GPU süresi','k.model':'Model','k.params':'Parametre','k.budget':'Hesaplama bütçesi','k.batch':'Adım başına cevap','k.lr':'Öğrenme oranı','k.algo':'Yöntem','k.alarms':'Dedektör uyarısı','k.started':'Kayıt tarihi','k.hw':'Donanım','k.precision':'Sayı biçimi','k.step':'Adım','k.flat':'Öğrenilecek şey yok',
+'wf.warmstart.t':'Küçük bir modeli sıfırdan eğit','wf.warmstart.w':'m1 modelini (0,8M parametre) çözümlü 2 basamaklı aritmetiğin 1 milyon token\'ı ile eğitir. Bu "warm start" (ön eğitim), her RL çalıştırmasının başlangıç noktasıdır. Çalıştırma; ayarlarından, rastgele seed\'inden ve kod sürümünden bir parmak izi alır, böylece aynı deney yanlışlıkla iki kez çalıştırılmaz.','wf.warmstart.l':'En üstte çalıştırma kimliği ve kod sürümü ("clean", kaydedilmemiş değişiklik yok demektir), ardından son kayıp değeri ve 2 basamaklı problemlerde %64,5 test puanı.',
+'wf.grade.t':'Modeli test et','wf.grade.w':'Warm start modelini, işleme göre ayrılmış 1.000 sabit problemde değerlendirir; her puan hata payıyla birlikte verilir. Bu değerlendirme setleri hiç değişmez, böylece sonraki her puan karşılaştırılabilir.','wf.grade.l':'Toplama ve çıkarma çoğunlukla doğru; çarpma (*) yaklaşık %6. Pekiştirmeli öğrenmenin kapatmaya çalışacağı açık bu.',
+'wf.calibrate.t':'Bu bilgisayarı ölç','wf.calibrate.w':'Bir modeli oluşturan yapı taşlarının (matris çarpımları, kopyalamalar, attention, tek token decoding) bu makinedeki süresini ölçer, ardından maliyet modelinin verimlilik ve kernel başlatma (launch) gecikmesi terimlerini bu ölçümlere uydurur.','wf.calibrate.l':'İşlem türüne göre hata: decoding birkaç yüzdeyle uyuyor, en kötüsü attention. Aynı prosedür T4\'te tüm eğitim adımlarında %4,1\'e ulaştı.',
+'wf.predict.t':'Çalıştırmadan önce maliyeti tahmin et','wf.predict.w':'Henüz var olmayan 20 adımlık bir RL çalıştırmasını fiyatlar: adım başına saniye, hangi aşamanın baskın olduğu ve onu neyin sınırladığı, hesaplama miktarı ve bir oturuma sığıp sığmadığı.','wf.predict.l':'Yöntemi değiştirin: DAPO-style ve RLOO bir referans modele ihtiyaç duymaz, bu yüzden puanlama aşamaları GRPO\'nun yarısı kadar tutar.',
+'wf.rl.t':'Pekiştirmeli öğrenmeyle eğit','wf.rl.w':'Warm start\'tan başlayarak 20 RL adımı çalıştırır. Her adımda model 64 çarpma problemini 8\'er kez cevaplar; doğru cevaplar ödüllendirilir ve model onları daha olası kılmayı öğrenir. Test puanı 0, 1, 2, 3, 6, 10, 18 ve 20. adımlarda ölçülür.','wf.rl.l':'Yirmi adım iyileşme için çok az; sonraki iş akışları ScaleLab\'ın gürültüyü rapor etmek yerine bunu nasıl açıkça söylediğini gösterir. Problemlerin çoğu öğrenilecek bir şey vermez: 8 cevabın hepsi aynı puanı alır.',
+'wf.validate.t':'Tahminleri gerçekle karşılaştır','wf.validate.w':'Bu makinede süresi ölçülen her çalıştırmayı, maliyet modelinin onun için tahmin ettiğiyle aşama aşama karşılaştırır.','wf.validate.l':'Dizüstü CPU\'da adım hatası %15 hedefinin üstünde ve araç bunu kendi kararında söylüyor. DAPO-style\'ın puanlama ve öğrenme aşamaları burada fazla fiyatlanıyor: cevaplarının hepsi aynı puanı alan problemleri atar ve bu aşamaları onlar için atlar, model ise tam bir batch fiyatlar. Modelin tasarlandığı T4\'te adım hatası %4,1.',
+'wf.gains.t':'Model gerçekten iyileşti mi?','wf.gains.w':'Her değerlendirme setini eğitimden önce ve sonra, problem problem, %95 aralıklarla karşılaştırır. Bir kazanç ancak aralığının tamamı sıfırın üstündeyse sayılır.','wf.gains.l':'Kararlar: aralık sıfırı içeriyorsa "unclear" (belirsiz); 20 adımın gösterebileceği bu kadar. "worse" (daha kötü) yan etkileri yakalar: yalnızca çarpma eğitildiği halde çıkarma kötüleşti.',
+'wf.change.t':'Bu hızlandırmayı yapmaya değer mi?','wf.change.w':'Cevapları uzunluğa göre sıralayıp boşa giden dolguyu (padding) kırpmanın ne kazandıracağını tahmin eder, sonra bunu gerçekten ölçer: aynı adımlar, değişiklikle ve değişiklik olmadan.','wf.change.l':'Tahmin edilen ve ölçülen hızlanma ve tahminin, aracın beklenmesini söylediği hata payı içinde kalıp kalmadığı. T4\'te, yapılmasını önerdiği 13 değişiklikten 12\'si karşılığını verdi.',
+'wf.collapse.t':'Bir çalıştırmayı bilerek boz','wf.collapse.w':'Aynı RL çalıştırması, öğrenme oranı 5.000 kat fazla olacak şekilde. Çevrimiçi dedektörler telemetriyi her adım izler ve eğitim çöktüğünde alarm verir.','wf.collapse.l':'Test puanı hemen sıfıra düşer, ardından WARN collapse satırı gelir: neredeyse her problemin 8 cevabı aynı puanı alıyor, yani öğrenilecek bir şey kalmamış.',
+'wf.t4.t':'Gerçek bir T4 eğitimini izle','wf.t4.w':'90 herkese açık çalıştırmadan birini (seed 0) kendi kaydedilmiş telemetrisinden yeniden oynatır: her adımın ödülü, zaman dağılımı ve test puanları, T4 GPU\'da gerçekleştikleri gibi. Saatlerce süren GPU zamanı yaklaşık 30 saniyede geçer.','wf.t4.l':'Her adımın büyük kısmını cevap üretmek alır, test puanı değerlendirme adımlarında basamak basamak yükselir ve DAPO-style aynı hesaplama bütçesiyle çok daha fazla adım atar.',
+'wf.versus.t':'İki yöntemi adil karşılaştır','wf.versus.w':'Çalıştırmaları boyut ve seed\'e göre eşleştirir, ikisini aynı noktada okur (eşit hesaplama ya da eşit sayıda pratik cevap) ve problem başına farkları seed\'ler ve problemler üzerinden bootstrap ile yeniden örnekler.','wf.versus.l':'Eşit hesaplamada DAPO-style her boyutta kazanıyor; eşit pratikte fark büyük ölçüde kayboluyor. Her cevaptan daha çok öğrenmiyor; aynı bütçeyle daha fazla pratik yapıyor.',
+'wf.joint.t':'Tüm boyutlara tek formül uydur','wf.joint.w':'Toplam altı sayıdan oluşan tek bir sigmoid eğri ailesini, beş boyuttaki 25 çalıştırmanın tüm test sonuçlarına aynı anda uydurur. Her boyutun eğrisi, kendi boyutundan ve kendi başlangıç puanından gelir.','wf.joint.l':'Artıklar (residuals) satırı: eğrilerin ölçülen sonuçlardan ortalama ne kadar uzakta olduğu.',
+'wf.backtest.t':'Formülün hiç görmediği bir boyutu öngör','wf.backtest.w':'En büyük boyutu gizler, formülü kalanlara uydurur ve gizlenen boyutun tüm eğitimini yalnızca başlangıç puanından öngörür; ardından öngörüyü ölçülenle yan yana koyar.','wf.backtest.l':'m4 ve m5 gizlenince (m4 öngörülürken): eğitim boyunca yakın, sonda biraz düşük. m5 gizlenince: yakın başlar, sonra GRPO için yaklaşık 3,5 puan fazla iyimser hale gelir. Bir boyut ilerisi için işe yarar, daha ötesi için değil.',
+'wf.power.t':'Kaç tekrar yeterli?','wf.power.w':'Aynı çalıştırmanın 5 rastgele seed\'i arasında son puanın ne kadar değiştiğini ölçer, ardından taraf başına 5 seed\'in 3 puanlık bir farkı yakalama olasılığını (istatistiksel güç) hesaplar.','wf.power.l':'Seed\'ler arası yayılım (sd) ve power satırı: sonuçlara güvenmeden önce çalışmanın yeterince büyük olup olmadığı.',
+'kick.lab':'Laboratuvar iş akışı {n} / 9 · dizüstü CPU\'da çalışır','kick.data':'Kanıt iş akışı {n} · 90 herkese açık T4 çalıştırmasını okur',
+'r.ws':'Warm start eğitildi','r.grade':'İşleme göre puan','r.cal':'İşlem türüne göre maliyet modeli hatası','r.pred':'Tahmin edilen adım: zaman nereye gidiyor','r.val':'Çalıştırma başına tahmin ve ölçüm','r.gains':'Önce ve sonra, %95 aralıklarla','r.change':'Padding kırpma: tahmin ve ölçüm','r.collapse':'Alarm','r.versus':'{o} eksi GRPO, puan, %95 aralıklarla','r.joint':'Tüm boyutlardan geçen tek formül','r.backtest':'Öngörü ve ölçüm','r.power':'Boyut başına 5 seed\'in son puanları',
+'r.verdict':'Karar','gloss.label':'Bu satırın anlamı','r.before':'Önce','r.after':'Sonra','ev.digits':'{d} basamak','ev.all':'tümü','r.pred2':'Tahmin','r.meas':'Ölçülen','r.noAlarm':'Henüz alarm yok.',
+'r.vsTake':'Boyut başına fark; sıfırı kesen çubuklar ikisini ayırt edemez.','r.forecast':'öngörü','r.real':'gerçek','r.used':'uydurmada kullanıldı',
+'r.endF':'Öngörülen son puan','r.endM':'Ölçülen son puan','r.heldRms':'Gizlenen sonuçlarda ortalama fark','r.resid':'Formül ile sonuçlar arasındaki ortalama fark','r.over':'{n} test sonucu üzerinden',
+'r.sd':'Seed\'ler arası yayılım','r.mean':'Ortalama son puan',
+'ev.h':'Kanıtlar: her iddia, sayısı ve nereden geldiği',
+'ev.p':'Bu sayfadaki her sayı, herkese açık çalıştırmalardan ScaleLab\'ın kendi analiz koduyla hesaplandı ya da nasıl ölçüldüğünü anlatan raporlardan alıntılandı. Her iddia, onu yeniden üreten iş akışına, rapora ve koda bağlanır.',
+'ev.baH':'RL her boyutta test puanını yükseltti, büyük modellerde daha az kazandırdı','ev.baP':'653 sabit çarpma probleminde (4 ve 5 basamak) RL öncesi ve sonrası puan; 5 seed ortalaması, %95 aralıklarla.',
+'ev.costH':'T4\'te eğitim adımı başına saniye: tahmin ve ölçüm','ev.costP':'Üç örnek RL adımı (m1–m3). Maliyet modeli bu çalıştırmaları hiç görmedi.',
+'ev.a100H':'Her aşama A100\'de ne kadar hızlandı (T4\'ün 2,4 katı hesaplama gücü)',
+'c.see':'Konsolda yeniden üret','c.wu':'Rapor','c.code':'Kod',
+'c1.n':'%4,1','c1.p':'T4\'te tüm eğitim adımlarını tahmin etmedeki ortalama hata; model yalnızca tekil işlem ölçümlerine uydurulmuştu.','c1.h':'Daha önce görülmemiş 28 çalıştırma; A100\'de %13,2. Dizüstü CPU\'da yaklaşık %30 ıskalıyor ve bunu kendisi söylüyor.',
+'c2.n':'1,00–1,18×','c2.p':'2,4 kat hesaplama gücüne sahip bir GPU\'da cevap üretmenin hızlanması: bu ölçekte örnekleme, aritmetikle değil kernel başlatma sayısıyla sınırlı.','c2.h':'Aynı A100\'de log-prob ve eğitim 2,1–5,5 kat hızlandı.',
+'c3.n':'13\'te 12','c3.p':'maliyet modelinin yapılmasını önerdiği değişikliklerden karşılığını verenler; atlanmasını önerdiği 8 değişiklik ya daha yavaştı ya da hata payı içindeydi.','c3.h':'Tam hızlanma değerleri 21 durumun 10\'unda hata bandı içine düştü.',
+'c4.n':'1,4–1,6','c4.p':'puan: altı sayılık tek bir formülün, beş boyutta yöntem başına 350–410 test sonucundan ortalama uzaklığı.','c4.h':'Yalnızca m1 bir tavana doğru bükülüyor; m2\'den itibaren tavan bu çalıştırmalardan okunamıyor.',
+'c5.n':'+3,5','c5.p':'puan fazla iyimser: m1–m4\'e uydurulan formülün m5 öngörüsü. m1–m3\'e uydurulduğunda m4\'ü ortalama 1,5 puan içinde öngörüyor.','c5.h':'Üç yöntemin hepsi m5\'in son puanını 2,2 ile 3,7 puan arası fazla öngörüyor.',
+'c6.n':'+4,7 / +0,4','c6.p':'puan: m5\'te DAPO-style\'ın GRPO\'ya üstünlüğü; eşit hesaplamada ve eşit pratikte. Kazanç, aynı hesaplamayla daha fazla pratikten geliyor.','c6.h':'Eşit hesaplama: her boyutta +3,6 ile +7,0. Eşit pratik: fark saptanmadı.',
+'built.h':'Neler inşa edildi','built.p':'ScaleLab, yukarıdakilerin hepsini uçtan uca yapan koddur: yapılandırma ve parmak izi, dört yöntemle RL eğitimi, telemetri ve dedektörler, kalibre edilmiş bir maliyet modeli, sweep\'ler ve bir worker, ve istatistik. Bu sayfadaki her sayı ondan çıktı.',
+'f.lines':'pakette Python satırı','f.tests':'{f} dosyada test fonksiyonu','f.commits':'commit, {a} – {b}','f.runs':'her adımı kaydedilmiş herkese açık çalıştırma',
+'built.modsH':'Modüllere göre paket','built.flowH':'Bir çalıştırma içinden nasıl akar','built.flowP':'Tek bir yapılandırma, parmak izi alınmış bir çalıştırmaya dönüşür; maliyet modeli onu fiyatlar, eğitim döngüsü telemetri ve dedektörler izlerken onu eğitir ve analiz, kaydedilenleri okur.',
+'mod.rl':'RL döngüsü, örnekleme, GRPO / DAPO-style / RLOO kayıpları, değerlendirmeler','mod.costmodel':'İşlem grafiği, roofline zamanlama, kalibrasyon, adım ve bellek modelleri','mod.core':'Yapılandırmalar, parmak izleri, kayıt defteri, checkpoint\'ler, sweep\'ler','mod.telemetry':'Adım başına metrikler, zamanlama, çevrimiçi anomali dedektörleri','mod.analysis':'Bootstrap aralıkları, karşılaştırma, ölçekleme uydurma, raporlar, dışa aktarım','mod.bench':'Maliyet modelini kalibre eden mikro ölçümler','mod.tasks':'Aritmetik ve Countdown görevleri, doğrulayıcılar','mod.models':'m1–m7 transformer merdiveni','mod.cli.py':'scalelab komut satırı: yukarıdaki her iş akışı',
+'flow.cfg':'yapılandırma','flow.hash':'parmak izi','flow.cost':'maliyet modeli','flow.loop':'eğitim döngüsü','flow.tel':'telemetri + dedektörler','flow.reg':'kayıt + değerlendirmeler','flow.ana':'analiz',
+'lim.h':'Bunun göstermedikleri',
+'l1.h':'Küçük modeller','l1.p':'Sıfırdan, karakter düzeyinde eğitilmiş 0,8 ile 59,5 milyon parametre. Buradaki hiçbir şey milyar parametreli bir modelin nasıl davranacağını söylemez.',
+'l2.h':'Tek görev','l2.p':'4 ve 5 basamaklı çarpma (653 problem), tek öğrenme oranı, boyut başına tek warm start.',
+'l3.h':'Öngörüler kayıyor','l3.p':'Bir boyut ilerisi için yakın, en büyük model için yaklaşık 3,5 puan fazla iyimser. Yalnızca tek bir formül biçimi denendi.',
+'l4.h':'Önceden kararlaştırılmadı','l4.p':'Formül, uydurma tercihleri ve geriye dönük testler veriler oluştuktan sonra seçildi. Değerlendirme problemleri çalışma tasarlanırken görüldü, ancak hiç eğitimde kullanılmadı.',
+'l5.h':'DAPO-style beş değişiklik','l5.p':'Batch\'ini hiç yeniden doldurmayan bir DAPO varyantı; GRPO\'dan clipping, KL, kayıp ortalaması, uzun cevap cezası ve filtrelemede aynı anda ayrılıyor. Eşit duvar saati süresi temiz biçimde ölçülmedi.',
+'l6.h':'Gösterim, yeniden oynatmadır','l6.p':'Yerel sunucu olmadan bu sayfa hiçbir şey çalıştırmaz: kaydedilmiş çıktıyı ve telemetriyi yeniden oynatır. Kayıtlar gerçek ama sabit; başka bir makinedeki yeni bir çalıştırmanın süreleri farklı olacaktır.',
+'foot':'Veri: <a href="'+HF+'">scalelab-runs</a> veri seti (tek NVIDIA T4 üzerinde 90 çalıştırma, CC BY 4.0). Kod: <a href="https://github.com/Argo-Navis-Lab/scalelab">github.com/Argo-Navis-Lab/scalelab</a> (Apache-2.0). Laboratuvar kayıtları: {lab} üzerinde {date} tarihinde çalıştırılmış gerçek komutlar; yollar $SCALELAB_HOME olarak kısaltıldı. Analizler ScaleLab\'ın kendi koduyla yeniden hesaplandı; öngörü aralıkları 4.000 seed yeniden örneklemesinden; aralıklar %95.'
+}};
+let lang='en';
+try{lang=localStorage.getItem('scalelab-lang')||((navigator.language||'').toLowerCase().startsWith('tr')?'tr':'en')}catch(e){}
+const t=(k,v={})=>{let s=(I[lang][k]??I.en[k]??k);for(const[a,b]of Object.entries(v))s=s.split('{'+a+'}').join(b);return s};
+const num=(x,d=1)=>{const s=Number(x).toFixed(d);return lang==='tr'?s.replace('.',','):s};
+const int=x=>Number(x).toLocaleString(lang==='tr'?'tr-TR':'en-US');
+const pct=(x,d=1)=>lang==='tr'?'%'+num(x,d):num(x,d)+'%';
+
+/* ---------- state ---------- */
+const S={wf:'warmstart',vals:{},speed:1,live:false,run:null,dataset:true,shell:/Windows/.test(navigator.userAgent)?'ps':'sh'};
+const HOW={sh:`git clone https://github.com/Argo-Navis-Lab/scalelab
+cd scalelab
+uvx --from huggingface_hub hf download argo-navis-research-laboratory/scalelab-runs --repo-type dataset --local-dir ~/scalelab-runs
+uv run python demo/console/server.py`,ps:`git clone https://github.com/Argo-Navis-Lab/scalelab
+cd scalelab
+uvx --from huggingface_hub hf download argo-navis-research-laboratory/scalelab-runs --repo-type dataset --local-dir $HOME\\scalelab-runs
+uv run python demo\\console\\server.py`};
+const DL={sh:'uvx --from huggingface_hub hf download argo-navis-research-laboratory/scalelab-runs --repo-type dataset --local-dir ~/scalelab-runs',ps:'uvx --from huggingface_hub hf download argo-navis-research-laboratory/scalelab-runs --repo-type dataset --local-dir $HOME\\scalelab-runs'};
+let W,TR,RP,RS,RE;
+const LAB=['warmstart','grade','calibrate','predict','rl','validate','gains','change','collapse'],DATA=['t4','versus','joint','backtest','power'];
+const PARAMS={t4:[{id:'algo',options:['grpo','dapo','rloo']},{id:'size',options:SIZES}]};
+const wfDef=id=>id==='t4'?{id,params:PARAMS.t4,home:'dataset',group:'data'}:W.find(w=>w.id===id);
+const keyOf=(id,v)=>id+Object.keys(v).sort().map(k=>`|${k}=${v[k]}`).join('');
+const optLabel=(p,o)=>p==='algo'||p==='other'?ALG[o]:p==='size'?o:t('o.'+o);
+const optSub=(p,o)=>p==='at'||p==='hide'?t('o.'+o+'S'):p==='size'&&RP?`${num(RS.params[o]/1e6,1)}M`:'';
+
+/* ---------- small chart kit ---------- */
+function chart(host,cfg){host._cfg=cfg;if(!host._ro){host._ro=new ResizeObserver(()=>drawChart(host));host._ro.observe(host)}drawChart(host)}
+function drawChart(host){
+  const c=host._cfg;if(!c)return;const s=host.querySelector('svg'),W0=host.clientWidth,H=host.clientHeight;if(!W0)return;
+  const narrow=W0<420,L=c.L??40,R=c.R??(c.endLabels?44:12),T=c.T??12,B=c.B??32;
+  const tx=c.xlog?v=>Math.log10(v):v=>v,x=lin(tx(c.x[0]),tx(c.x[1]),L,W0-R),X=v=>x(tx(v)),y=lin(c.y[0],c.y[1],H-B,T);let h='';
+  for(const v of c.yticks)h+=`<line x1="${L}" x2="${W0-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text class="m" x="${L-6}" y="${y(v)+4}" text-anchor="end">${c.yfmt?c.yfmt(v):v}</text>`;
+  (c.xticks||[]).forEach((tk,i)=>{if(narrow&&c.xticks.length>5&&i%2)return;h+=`<text class="m" x="${X(tk.v)}" y="${H-B+16}" text-anchor="middle">${esc(tk.l)}</text>`});
+  if(c.xlabel)h+=`<text class="m" x="${W0-R}" y="${H-2}" text-anchor="end">${esc(c.xlabel)}</text>`;
+  if(c.zero!=null)h+=`<line x1="${L}" x2="${W0-R}" y1="${y(c.zero)}" y2="${y(c.zero)}" stroke="var(--ink)" stroke-width="1.4"/>`;
+  for(const m of c.marks||[])h+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${H-B}" stroke="${m.color}" stroke-dasharray="3 3"/><text class="lbl" x="${X(m.x)+(X(m.x)>W0-R-50?-4:4)}" y="${T+11}" text-anchor="${X(m.x)>W0-R-50?'end':'start'}" fill="${m.color}" font-weight="600">${esc(m.l)}</text>`;
+  for(const se of c.series){const P=se.pts.filter(p=>p[1]!=null&&isFinite(p[1]));if(!P.length)continue;
+    if(se.type==='dots')h+=P.map(p=>`<circle cx="${X(p[0])}" cy="${y(p[1])}" r="${se.r||2.6}" fill="${se.color}" opacity="${se.op??1}"${se.ring?' stroke="var(--bg)" stroke-width="1.5"':''}/>`).join('');
+    else if(se.type==='err')h+=P.map(p=>`<line x1="${X(p[0])}" x2="${X(p[0])}" y1="${y(p[2])}" y2="${y(p[3])}" stroke="${se.color}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${X(p[0])}" cy="${y(p[1])}" r="7" fill="${se.color}" stroke="var(--bg)" stroke-width="2"/>`+(se.vals?`<text class="lbl" x="${X(p[0])+11}" y="${y(p[1])+4}" font-weight="600">${sg(p[1])}</text>`:'')).join('');
+    else{const d='M'+P.map(p=>`${X(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('L');
+      if(se.area)h+=`<path d="${d}L${X(P[P.length-1][0])},${y(c.y[0])}L${X(P[0][0])},${y(c.y[0])}Z" fill="${se.color}" opacity=".12"/>`;
+      h+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.w||2}"${se.dash?' stroke-dasharray="7 5"':''} stroke-linejoin="round"/>`;
+      if(se.label){const e=P[P.length-1];h+=`<text class="lbl" x="${X(e[0])+5}" y="${y(e[1])+4}" font-weight="600">${esc(se.label)}</text>`}}}
+  s.setAttribute('viewBox',`0 0 ${W0} ${H}`);s.innerHTML=h;
+  host._map={X,y,L,R,T,B,W:W0,H};
+  c.after?.(host._map,s);
+}
+function hover(host,fn){const tip=host.querySelector('.tip');if(!tip)return;
+  host.addEventListener('mousemove',e=>{const b=host.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top,r=fn(mx,my,host._map);if(!r){tip.style.opacity=0;return}
+    tip.innerHTML=r.html;tip.style.opacity=1;const w=tip.offsetWidth,hh=tip.offsetHeight;let Lx=r.x+12,Ty=r.y-hh-8;if(Lx+w>b.width)Lx=r.x-w-12;if(Lx<0)Lx=0;if(Ty<0)Ty=r.y+12;tip.style.left=Lx+'px';tip.style.top=Ty+'px'});
+  host.addEventListener('mouseleave',()=>tip.style.opacity=0)}
+const fig=(id,h)=>`<div class="fig" id="${id}" style="height:${h}px"><svg></svg><div class="tip"></div></div>`;
+const WORDS={11:'100B',12:'1T',13:'10T',14:'100T',15:'1P',16:'10P',17:'100P'};
+
+/* ---------- static text ---------- */
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  const lab=TR?.machine?.lab||'—',date=recDate();
+  $('foot').innerHTML=t('foot',{lab:esc(lab),date:esc(date)});
+  modeUI();renderStages();renderRail();renderWF();renderEvidence();renderBuilt();renderLimits();
+}
+function recDate(){const r=TR&&TR.warmstart?.recorded;if(!r)return '—';const d=new Date(r);return d.toLocaleDateString(lang==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'long',year:'numeric'})}
+function modeUI(){
+  const chip=$('mode-chip');chip.className='chip '+(S.live?'live':'demo');chip.querySelector('span').textContent=t(S.live?'mode.live':'mode.demo');
+  const mb=$('modebar');mb.className='modebar '+(S.live?'live':'demo');
+  mb.innerHTML=`<span class="chip ${S.live?'live':'demo'}"><i></i>${esc(t(S.live?'mode.live':'mode.demo'))}</span><p>${t(S.live?'mode.liveP':'mode.demoP',{lab:esc(TR?.machine?.lab||''),date:esc(recDate())})}</p>`+
+   (S.live?(S.dataset?'':`<p style="flex-basis:100%;margin:0">${esc(t('status.nodata'))}</p><pre style="flex-basis:100%">${esc(DL[S.shell])}</pre>`):`<details><summary>${esc(t('mode.how'))}</summary><p style="margin:6px 0 0">${esc(t('mode.howP'))}</p>${['sh','ps'].map(k=>`<p style="margin:10px 0 0;font-weight:600">${esc(t('os.'+k))}</p><pre>${esc(HOW[k])}</pre>`).join('')}</details>`);
+}
+function renderStages(){
+  const ic={b:'<path d="M8 30h28M12 30V18M20 30V10M28 30V22" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>',d:'<path d="M5 22h7l4-9 6 17 5-11 3 3h9" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',a:'<circle cx="15" cy="20" r="9" stroke="currentColor" stroke-width="3" fill="none"/><circle cx="29" cy="20" r="9" stroke="currentColor" stroke-width="3" fill="none"/>'};
+  const st=[['before','b','predict'],['during','d','t4'],['after','a','versus']];
+  const metrics=RP?RP.metricsPerStep:44;
+  $('stages').innerHTML=st.map(([k,i,wf],n)=>`${n?`<div class="arrow" aria-hidden="true"><svg width="20" height="14"><path d="M3 3l7 8 7-8" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></div>`:''}<div class="stage"><svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true">${ic[i]}</svg><h3>${esc(t('st.'+k+'H'))}</h3><p>${esc(t('st.'+k+'P',{m:metrics}))}</p><p class="ev">${t('st.'+k+'E',{n:85})}</p><a href="#console" data-go="${wf}">${esc(t('st.'+k+'A'))} →</a></div>`).join('');
+}
+function renderRail(){
+  const item=(id,n)=>`<button class="wf" data-wf="${id}" aria-current="${S.wf===id}"><span class="n">${n}</span><span>${esc(t('wf.'+id+'.t'))}<small>${id==='t4'?'replay':'scalelab '+esc(firstWord(id))}</small></span></button>`;
+  $('rail').innerHTML=`<h3>${esc(t('group.lab'))}</h3><p class="note">${esc(t('note.lab',{lab:TR?.machine?.lab||'',date:recDate()}))}</p>`+LAB.map((id,i)=>item(id,i+1)).join('')+
+    `<h3 style="margin-top:16px">${esc(t('group.data'))}</h3><p class="note">${esc(t('note.data'))}</p>`+DATA.map((id,i)=>item(id,i+10)).join('');
+}
+function firstWord(id){const w=wfDef(id);const c=Object.values(w.commands||{})[0];return c?c[0].split(' ').slice(3,id==='predict'||id==='validate'||id==='calibrate'||id==='change'?5:4).join(' '):''}
+
+/* ---------- the workflow panel ---------- */
+function curKey(){return keyOf(S.wf,S.vals)}
+function renderWF(){
+  const id=S.wf,w=wfDef(id),n=(LAB.includes(id)?LAB.indexOf(id):DATA.indexOf(id)+9)+1;
+  for(const p of w.params)if(!p.options.includes(S.vals[p.id]))S.vals[p.id]=p.options[0];
+  for(const k of Object.keys(S.vals))if(!w.params.find(p=>p.id===k))delete S.vals[k];
+  $('wf-kicker').textContent=t(LAB.includes(id)?'kick.lab':'kick.data',{n});
+  $('wf-title').textContent=t('wf.'+id+'.t');$('wf-what').textContent=t('wf.'+id+'.w');$('wf-look').textContent=t('wf.'+id+'.l');
+  $('wf-params').innerHTML=w.params.map(p=>`<div><span class="lab">${esc(t('p.'+p.id))}</span><div class="seg" role="group" data-p="${p.id}">${p.options.map(o=>`<button data-v="${o}" aria-pressed="${S.vals[p.id]===o}">${esc(optLabel(p.id,o))}${optSub(p.id,o)?`<small>${esc(optSub(p.id,o))}</small>`:''}</button>`).join('')}</div></div>`).join('');
+  $('wf-cmds').innerHTML=commands().map(c=>`<code>${esc(c)}</code>`).join('');
+  $('shell').innerHTML=['sh','ps'].map(k=>`<button data-sh="${k}" aria-pressed="${S.shell===k}">${esc(t('os.'+k))}</button>`).join('');
+  renderCfg();
+  $('speed').innerHTML=[1,4,20].map(v=>`<button data-s="${v}" aria-pressed="${S.speed===v}">${esc(t('speed.'+v))}</button>`).join('');
+  $('speed').hidden=S.live&&id!=='t4';
+  if(!S.run)idle();
+}
+function commands(){
+  if(S.wf==='t4'){const a=S.vals.algo;return [`uv run scalelab sweep submit --hardware t4 configs/sweeps/main-${a}.yaml`,`uv run scalelab worker`]}
+  const w=wfDef(S.wf);return (S.shell==='ps'?w.commandsPS:w.commands)[curKey()]||[];
+}
+function renderCfg(){
+  const el=$('wf-cfg');
+  if(S.wf!=='t4'){el.innerHTML='';el.hidden=true;return}
+  el.hidden=false;const r=RP.t4[S.vals.algo+'|'+S.vals.size],c=r.config,rl=c.rl,al=c.algo;
+  const items=[[t('k.model'),`${c.model.name}: ${c.model.n_layers}×${c.model.d_model}`],[t('k.params'),`${num(RS.params[c.model.name]/1e6,1)}M`],[t('k.algo'),`${ALG[S.vals.algo]} · clip ${al.clip_low}/${al.clip_high} · KL ${al.kl_coef}`],[t('k.budget'),`${Number(rl.flops).toExponential(2)} FLOP`],[t('k.batch'),`${rl.prompts_per_step} × ${rl.group_size}`],[t('k.lr'),Number(rl.lr).toExponential(0).replace('e-','e−')],[t('k.hw'),`${r.hardware}${r.precision?', '+r.precision:''}`],[t('k.started'),new Date(r.started.replace(' ','T')+'Z').toLocaleDateString(lang==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'short',year:'numeric'})]];
+  el.innerHTML=items.map(([k,v])=>`<div>${esc(k)}<b title="${esc(v)}">${esc(v)}</b></div>`).join('');
+}
+function setSpeed(v){S.speed=v;$('speed').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===S.speed))}
+function idle(){
+  const id=S.wf,rec=TR[curKey()];
+  $('term').innerHTML='';$('prog').style.width='0';$('term-clock').textContent='';
+  $('term-title').textContent=t('term.out')+' · '+t(id==='t4'?'term.tel':S.live?'term.live':'term.rec');
+  $('skip').hidden=true;
+  let msg,ok=true;
+  if(id==='t4'){const r=RP.t4[S.vals.algo+'|'+S.vals.size];msg=t('status.t4Idle',{h:hours(gpuHours(r))});if(!S.speedSet)setSpeed(1)}
+  else if(S.live&&DATA.includes(id)&&!S.dataset){msg=t('status.nodata');ok=false}
+  else if(S.live)msg=t('status.idle');
+  else if(rec){const tot=rec.steps.reduce((a,s)=>a+s.seconds,0);msg=t('status.demoIdle',{s:num(tot,0)});if(!S.speedSet)setSpeed(tot>40?4:1)}
+  else{msg=t('status.norec');ok=false}
+  setStatus(msg,!ok);
+  const go=$('go');go.disabled=!ok&&!S.live;go.textContent=t(S.live&&id!=='t4'?'btn.run':'btn.replay');
+  $('res').innerHTML=`<h3>${esc(t('res.title'))}</h3><p class="empty" id="res-wait">${esc(t('res.wait'))}</p>`;$('res')._h=null;VS=[];PW=0;term().classList.remove('running');
+  if(id==='t4')initT4();
+}
+const gpuHours=r=>{let tot=0,prev=0;for(const row of r.rows){const s=row[0],st=row[r.cols.indexOf('step_s')];if(st!=null)tot+=st*(s-prev);prev=s}return tot/3600};
+const hours=h=>h<1?`${num(h*60,0)} min`:`${num(h,1)} h`;
+function setStatus(m,err){const s=$('status');s.textContent=m;s.classList.toggle('err',!!err)}
+
+/* ---------- running: replay, live ---------- */
+/* replays tick on a 40 ms timer, not requestAnimationFrame, which browsers pause in hidden or embedded pages */
+function stop(){if(S.run){S.run.cancel?.();S.run=null}}
+function start(){
+  if(S.run){stop();term().classList.remove('running');setStatus(t('status.stopped'));$('go').textContent=t(S.live&&S.wf!=='t4'?'btn.runAgain':'btn.again');$('skip').hidden=true;return}
+  if(S.wf==='t4')return replayT4();
+  if(S.live)return runLive();
+  const rec=TR[curKey()];if(rec)replay(rec);
+}
+const term=()=>$('term');
+function lineClass(s){return /WARN|error|Error|OUTSIDE|worse/.test(s)?'w':/^(done:|verdict:|residuals:|held out:|last C:|power:|seeds:|final R:|- speedup|- verdict|m\d: other - base|step\s+[\d.]+\s+[\d.e+]+ FLOPs|run:\s+\d+ steps|last\s)/.test(s.trim())||/ improved$/.test(s)?'h':''}
+function addLine(text,cls,tm){const p=term(),atEnd=p.scrollTop+p.clientHeight>=p.scrollHeight-30;const span=document.createElement('span');
+  const gi=document.createElement('span');if(gloss(text)){gi.className='gi';gi.textContent='!';gi.tabIndex=0;gi.dataset.line=text;gi.setAttribute('aria-label',t('gloss.label'))}else gi.className='gs';span.appendChild(gi);
+  if(tm!=null){const ts=document.createElement('span');ts.className='t';ts.textContent=tm.padStart(7)+'  ';span.appendChild(ts)}
+  const body=document.createElement('span');body.className=cls||lineClass(text);body.textContent=text;span.appendChild(body);span.appendChild(document.createTextNode('\n'));p.appendChild(span);if(atEnd)p.scrollTop=p.scrollHeight}
+function replay(rec){
+  const lines=[],total=rec.steps.reduce((a,s)=>a+s.seconds,0);let off=0;
+  rec.steps.forEach(st=>{lines.push({t:off,cmd:st.command});for(const [tt,l] of st.lines)lines.push({t:off+tt,l});lines.push({t:off+st.seconds,end:st});off+=st.seconds});
+  term().innerHTML='';term().classList.add('running');const seen=[];let i=0,t0=performance.now(),virt=0,last=t0,raf;
+  setStatus(t('status.replay'));$('go').textContent=t('btn.stop');$('skip').hidden=false;
+  const stream=streamFor(S.wf);stream?.reset();
+  const tick=now=>{virt+=(now-last)/1000*S.speed;last=now;
+    while(i<lines.length&&lines[i].t<=virt){const L=lines[i++];
+      if(L.cmd)addLine('$ '+L.cmd,'c');else if(L.end){addLine(`[exit ${L.end.exit} · ${num(L.end.seconds,1)} s]`,'d')}else{addLine(L.l,null,num(L.t,1)+'s');seen.push(L.l)}
+      if(L.l!=null)stream?.line(L.l,L.t)}
+    stream?.time(virt,lines);const rw=$('res-wait');if(rw)rw.textContent=t('res.working',{s:num(Math.min(virt,total),0)});
+    $('prog').style.width=Math.min(100,virt/total*100)+'%';$('term-clock').textContent=`${num(Math.min(virt,total),1)} / ${num(total,1)} s`;
+    if(i>=lines.length){finish(rec.steps[rec.steps.length-1].exit,total,seen);return}
+    showResult(seen,false);raf=setTimeout(()=>tick(performance.now()),40)};
+  raf=setTimeout(()=>tick(performance.now()),40);
+  S.run={cancel(){clearTimeout(raf)},skip(){virt=total+1}};
+}
+function finish(code,secs,seen){S.run=null;term().classList.remove('running');$('skip').hidden=true;$('prog').style.width='100%';
+  setStatus(code===0?t('status.done',{code,s:num(secs,1)}):t('status.failed',{code}),code!==0);
+  $('go').textContent=t(S.live&&S.wf!=='t4'?'btn.runAgain':'btn.again');showResult(seen,true)}
+function runLive(){
+  const w=wfDef(S.wf),q=new URLSearchParams({workflow:S.wf,...S.vals});
+  term().innerHTML='';term().classList.add('running');const seen=[];const es=new EventSource('/api/run?'+q);const t0=performance.now();let code=0,secs=0;
+  setStatus(t('status.running'));$('go').textContent=t('btn.stop');
+  const stream=streamFor(S.wf);stream?.reset(true);
+  const clock=setInterval(()=>{const e=(performance.now()-t0)/1000;$('term-clock').textContent=num(e,1)+' s';const rw=$('res-wait');if(rw)rw.textContent=t('res.working',{s:num(e,0)});stream?.tick?.(e)},200);
+  es.onmessage=e=>{const ev=JSON.parse(e.data);
+    if(ev.type==='command')addLine('$ '+ev.text,'c');
+    else if(ev.type==='line'){addLine(ev.text,null,num(ev.t,1)+'s');seen.push(ev.text);stream?.line(ev.text,ev.t);showResult(seen,false)}
+    else if(ev.type==='metrics')stream?.metrics(ev);
+    else if(ev.type==='exit'){code=ev.code;secs+=ev.seconds;addLine(`[exit ${ev.code} · ${num(ev.seconds,1)} s]`,'d')}
+    else if(ev.type==='error'){setStatus(t('status.'+({no_ws:'nows',no_dataset:'nodata'}[ev.code]||'neterr')),true)}
+    else if(ev.type==='end'){es.close();clearInterval(clock);finish(code,secs,seen)}};
+  es.onerror=()=>{es.close();clearInterval(clock);term().classList.remove('running');if(S.run){S.run=null;setStatus(t('status.neterr'),true);$('go').textContent=t('btn.runAgain')}};
+  S.run={cancel(){es.close();clearInterval(clock)}};
+}
+
+
+/* ---------- the warm start: its steps as they happen ---------- */
+function wsStream(){
+  const rec=RP.lab.warmstart,all=rec?rec.step_s:[],cum=[];let c=0;for(const v of all){c+=v;cum.push(c)}
+  let live=false,rows=[],start=null,fin={},el=null;
+  const draw=()=>{const host=$('res');
+    if(!host.querySelector('#f-ws')){host.innerHTML=`<h3>${esc(t('r.ws'))}</h3><div class="kv" id="ws-kv"></div><div class="mini"><h4>${esc(t('ch.step'))}</h4>${fig('f-ws',150)}</div><p class="look" id="ws-note" style="margin-top:10px"></p>`}
+    const n=rows.length?rows[rows.length-1][0]:0,tot=fin.steps||(live?0:all.length);
+    $('ws-kv').innerHTML=[[t('k.steps'),tot?`${int(n)} / ${int(tot)}`:n?int(n):'…'],[t('k.time'),fin.secs?fin.secs+' s':el!=null?num(el,0)+' s…':'…'],[t('k.tokens'),fin.tokens||'…'],[t('k.score'),fin.score!=null?pct(fin.score):'…']].map(([k,v])=>`<div>${esc(k)}<div class="big">${esc(v)}</div></div>`).join('');
+    const xmax=Math.max(tot||n,10),stp=xmax>200?100:xmax>50?20:5,xt=[];for(let v=0;v<=xmax;v+=stp)xt.push({v,l:String(v)});
+    const ym=Math.max(.02,Math.ceil(Math.max(0,...rows.map(r=>r[1]))*1.25*100)/100);
+    chart($('f-ws'),{x:[0,xmax],y:[0,ym],L:46,B:22,T:8,R:10,xticks:xt,yticks:[0,ym/2,ym],yfmt:v=>num(v,v<.1?3:2),series:[{pts:rows,color:'var(--ink)',w:1.4}]});
+    $('ws-note').textContent=fin.already?t('ws.already'):live&&!rows.length?t('live.sinkWs'):t('ws.note');
+  };
+  return{reset(isLive){live=!!isLive;rows=[];start=null;fin={};el=null;$('res').innerHTML='';draw()},
+    tick(e){if(fin.secs)return;const r=Math.floor(e);if(r!==el){el=r;draw()}},
+    line(l,tt){if(/^started$/.test(l.trim()))start=tt;if(/^already done/.test(l.trim()))fin.already=true;
+      let m=l.match(/^step [\d,]+: loss ([\d.]+)\s+arithmetic-\d+ ([\d.]+)%/);if(m)fin.score=+m[2];
+      m=l.match(/^done: ran ([\d,]+) steps in (\d+) s \(([\d,]+) tokens/);if(m){fin.steps=+m[1].replace(/,/g,'');fin.secs=m[2];fin.tokens=m[3];if(!live&&all.length)rows=all.map((v,i)=>[i+1,v])}
+      draw()},
+    time(v){if(live||start==null||fin.steps)return;const e=v-start;if(Math.floor(e)!==el){el=Math.max(0,Math.floor(e))}let k=0;while(k<cum.length&&cum[k]<=e)k++;if(k!==rows.length){rows=all.slice(0,k).map((x,i)=>[i+1,x]);draw()}},
+    metrics(ev){if(ev['system/step_s']!=null){rows.push([ev.step,ev['system/step_s']]);draw()}}};
+}
+
+/* ---------- live telemetry for the lab's RL runs ---------- */
+function streamFor(id){
+  if(id==='warmstart')return wsStream();
+  if(id!=='rl'&&id!=='collapse')return null;
+  let rows=[],scores=[],alarms=[],knots=[[0,0]],rew=[],live=false;const rec=RP.lab[curKey()];
+  const draw=()=>{const host=$('res');
+    if(!host.querySelector('#f-rew')){host.innerHTML=`<h3>${esc(t(id==='rl'?'res.title':'r.collapse'))}</h3><div class="minis"><div class="mini"><h4>${esc(t('ch.score'))}</h4>${fig('f-sc',120)}</div><div class="mini"><h4>${esc(t('ch.flat'))}</h4>${fig('f-flat',120)}</div><div class="mini"><h4>${esc(t('ch.reward'))}</h4>${fig('f-rew',120)}</div><div class="mini"><h4>${esc(t('ch.step'))}</h4>${fig('f-st',120)}</div></div><p class="look" id="alarm" style="margin-top:10px"></p>`}
+    const last=id==='rl'?20:25,xt=[0,5,10,15,20,25].filter(v=>v<=last).map(v=>({v,l:String(v)})),base={x:[0,last],xticks:xt,L:40,B:22,T:8,R:10};
+    const col=k=>rows.map(r=>[r.step,r[k]]);
+    chart($('f-sc'),{...base,y:[0,80],yticks:[0,40,80],series:[{pts:scores,color:'var(--grpo)'},{pts:scores,type:'dots',color:'var(--grpo)',r:3.5}]});
+    chart($('f-flat'),{...base,y:[0,1],yticks:[0,.5,1],yfmt:v=>Math.round(v*100)+'%',series:[{pts:col('flat'),color:'var(--dapo)'}],marks:alarms.map(a=>({x:a,l:'WARN',color:'var(--pred)'}))});
+    chart($('f-rew'),{...base,y:[0,.1],yticks:[0,.05,.1],yfmt:v=>num(v,2),series:[{pts:col('reward'),color:'var(--rloo)'},{pts:rows.length?[]:rew,type:'dots',color:'var(--rloo)',r:3}]});
+    const mx=Math.max(1,...rows.map(r=>r.step_s||0));chart($('f-st'),{...base,y:[0,Math.ceil(mx*1.2*10)/10],yticks:[0,Math.ceil(mx*1.2*10)/20,Math.ceil(mx*1.2*10)/10],yfmt:v=>num(v,1),series:[{pts:col('step_s'),color:'var(--ink)'}]});
+    $('alarm').textContent=(live&&!rows.length&&!alarms.length)?t('live.sink'):alarms.length?`WARN · ${t('k.step')} ${alarms[0]}: collapse in policy/flat_groups`:id==='collapse'?t('r.noAlarm'):`${t('k.flat')}: ${rows.length?Math.round(100*rows[rows.length-1].flat)+'%':'—'}`;
+  };
+  const fromRec=()=>{if(!rec)return [];const ci=n=>rec.cols.indexOf(n);return rec.rows.map(r=>({step:r[0],reward:r[ci('reward')],flat:r[ci('flat')],step_s:r[ci('step_s')]}))};
+  const all=fromRec();
+  return{reset(isLive){live=!!isLive;rows=[];scores=[];alarms=[];knots=[[0,0]];rew=[];$('res').innerHTML='';draw()},
+    line(l,tt){const rw=l.match(/^step (\d+): reward ([\d.]+)/);if(rw)rew.push([+rw[1],+rw[2]]);let m=l.match(/^step ([\d,]+)(?: \(the warm start\))?:.*?arithmetic-2 ([\d.]+)%/);if(m){const st=+m[1].replace(/,/g,'');scores.push([st,+m[2]]);knots.push([tt,st])}
+      m=l.match(/^step (\d+): WARN/);if(m)alarms.push(+m[1]);
+      if(/^done:/.test(l))knots.push([tt,1e9]);draw()},
+    time(v){if(live||!all.length)return;let st=0;for(let k=1;k<knots.length;k++){if(knots[k][0]<=v)st=Math.min(knots[k][1],all[all.length-1].step)}
+      const want=all.filter(r=>r.step<=st);if(want.length!==rows.length){rows=want;draw()}},
+    metrics(ev){rows.push({step:ev.step,reward:ev['rollout/reward_mean'],flat:ev['policy/flat_groups'],step_s:ev['system/step_s']});draw()}};
+}
+
+/* ---------- the T4 replay ---------- */
+let t4=null;
+function initT4(){
+  const r=RP.t4[S.vals.algo+'|'+S.vals.size];t4={r,i:0};
+  $('res').innerHTML=`<div class="kv" id="t4-kv"></div><div class="minis"><div class="mini"><h4>${esc(t('ch.score'))}</h4>${fig('t-sc',130)}</div><div class="mini"><h4>${esc(t('ch.reward'))}</h4>${fig('t-rew',130)}</div><div class="mini"><h4>${esc(t('ch.flat'))}</h4>${fig('t-flat',130)}</div><div class="mini"><h4>${esc(t('ch.split'))}</h4><div class="bars" id="t-split" style="margin-top:10px"></div></div></div>`;
+  drawT4(0);
+}
+function drawT4(upto){
+  const {r}=t4,ci=n=>r.cols.indexOf(n),rows=r.rows.filter(x=>x[0]<=upto),last=r.last,g=r.gradings.filter(x=>x.step<=upto);
+  const xt=[1,10,100,1000].filter(v=>v<=last*1.5).map(v=>({v,l:String(v)})),base={x:[1,last],xlog:true,xticks:xt,L:40,B:22,T:8,R:10};
+  const cur=rows[rows.length-1];let gpu=0,prev=0;for(const row of rows){gpu+=(row[ci('step_s')]||0)*(row[0]-prev);prev=row[0]}
+  const ymax=Math.max(20,Math.ceil(Math.max(...r.gradings.map(x=>x.R))/10)*10+5);
+  chart($('t-sc'),{...base,x:[1,last],y:[0,ymax],yticks:[0,Math.round(ymax/2),ymax],series:[{pts:g.filter(x=>x.step>0).map(x=>[x.step,x.R]),color:'var(--'+S.vals.algo+')'},{pts:g.filter(x=>x.step>0).map(x=>[x.step,x.R]),type:'dots',color:'var(--'+S.vals.algo+')',r:3}]});
+  chart($('t-rew'),{...base,y:[0,1],yticks:[0,.5,1],yfmt:v=>Math.round(v*100)+'%',series:[{pts:rows.map(x=>[x[0],x[ci('reward')]]),color:'var(--rloo)',w:1.6}]});
+  chart($('t-flat'),{...base,y:[0,1],yticks:[0,.5,1],yfmt:v=>Math.round(v*100)+'%',series:[{pts:rows.map(x=>[x[0],x[ci('flat')]]),color:'var(--dapo)',w:1.6}]});
+  const g0=r.gradings[0].R,gl=g.length?g[g.length-1].R:g0;
+  $('t4-kv').innerHTML=[[t('k.step'),`${int(cur?cur[0]:0)} / ${int(last)}`],[t('k.gpu'),hours(gpu/3600)],[t('k.score'),`${num(g0,1)} → ${num(gl,1)}`],[t('k.alarms'),String(r.anomalySteps.filter(s=>s<=upto).length)]].map(([k,v])=>`<div>${esc(k)}<div class="big">${esc(v)}</div></div>`).join('');
+  if(cur){const gs=cur[ci('gen_s')]||0,ls=cur[ci('lp_s')]||0,ts=cur[ci('train_s')]||0,st=cur[ci('step_s')]||gs+ls+ts;
+    $('t-split').innerHTML=[['ph.gen',gs,1],['ph.lp',ls,2],['ph.train',ts,3]].map(([k,v,n])=>`<div class="brow"><span>${esc(t(k).split(' (')[0])}</span><div class="track"><span style="width:${v/st*100}%;background:var(--p${n})"></span></div><span class="v">${num(v,1)} s</span></div>`).join('')}
+}
+function replayT4(){
+  const {r}=t4||{};if(!r)return;const ci=n=>r.cols.indexOf(n),dur=30/S.speed;let i=0,t0=performance.now(),raf,lastShown=0;
+  term().innerHTML='';addLine('# '+t('term.tel'),'d');addLine(`# run ${r.id} · ${r.hardware} · ${r.config.model.name} · ${ALG[S.vals.algo]}`,'d');
+  addLine(`${'step'.padStart(6)}  ${'reward'.padStart(6)}  ${'flat'.padStart(5)}  ${'step s'.padStart(7)}  ${'gen s'.padStart(6)}  test`,'d');
+  setStatus(t('status.replay'));$('go').textContent=t('btn.stop');$('skip').hidden=false;
+  const gi=new Map(r.gradings.map(g=>[g.step,g]));const N=r.rows.length;
+  const tick=now=>{const k=Math.min(1,(now-t0)/1000/dur);const target=Math.floor(k*N);
+    while(i<target){const row=r.rows[i++];const g=gi.get(row[0]);
+      if(g||i%6===0||i<12){addLine(`${String(row[0]).padStart(6)}  ${(row[ci('reward')]??0).toFixed(3).padStart(6)}  ${(row[ci('flat')]??0).toFixed(2).padStart(5)}  ${(row[ci('step_s')]??0).toFixed(2).padStart(7)}  ${(row[ci('gen_s')]??0).toFixed(2).padStart(6)}  ${g?g.R.toFixed(1)+'%':''}`,g?'h':'')}
+      for(const a of r.anomalies)if(a.step===row[0]&&lastShown<3){addLine(`  step ${a.step}: ${a.severity} ${a.detector} in ${a.metric}`,'w');lastShown++}}
+    const upto=i?r.rows[i-1][0]:0;drawT4(upto);$('prog').style.width=k*100+'%';$('term-clock').textContent=`${int(upto)} / ${int(r.last)}`;
+    if(k>=1){S.run=null;$('skip').hidden=true;setStatus(t('status.t4Done',{n:int(r.last),h:hours(gpuHours(r))}));$('go').textContent=t('btn.again');return}
+    raf=setTimeout(()=>tick(performance.now()),40)};
+  raf=setTimeout(()=>tick(performance.now()),40);
+  S.run={cancel(){clearTimeout(raf)},skip(){t0=-1e9}};
+}
+
+/* ---------- results, read from what the commands printed ---------- */
+function evName(n){const m=n.match(/^arithmetic-(\d+)(?:\/([*+\-]))?$/);if(!m)return n;const op={'*':'×','+':'+','-':'−'}[m[2]];return t('ev.digits',{d:m[1]})+(op?' '+op:' · '+t('ev.all'))}
+function showResult(lines,final){
+  const id=S.wf,box=$('res'),L=lines.map(l=>l.trim());
+  const head=k=>`<h3>${esc(t(k))}</h3>`;let h='';
+  if(id==='rl'||id==='collapse'||id==='t4'||id==='warmstart')return;
+  if(id==='warmstart'){const d=L.find(l=>/^done:/.test(l))?.match(/ran ([\d,]+) steps in (\d+) s \(([\d,]+) tokens/),s=L.find(l=>/^step [\d,]+: loss/.test(l))?.match(/loss ([\d.]+)\s+arithmetic-2 ([\d.]+)%/),run=L.find(l=>/^run:/.test(l))?.split(/\s+/)[1];
+    if(!d&&!run)return;h=head('r.ws')+`<div class="kv">${[[t('k.steps'),d?d[1]:'…'],[t('k.time'),d?d[2]+' s':'…'],[t('k.tokens'),d?d[3]:'…'],[t('k.score'),s?pct(+s[2]):'…']].map(([k,v])=>`<div>${esc(k)}<div class="big">${esc(v)}</div></div>`).join('')}</div>`+(run?`<p class="mono" style="font-size:12.5px;color:var(--muted)">run ${esc(run)}</p>`:'')}
+  else if(id==='grade'){const rows=L.map(l=>l.match(/^(arithmetic-\d+)\/([*+\-])\s+([\d.]+)% ± ([\d.]+)%\s+\((\d+) of (\d+)\)/)).filter(Boolean);if(!rows.length)return;
+    const nm={'*':'×','+':'+','-':'−'};h=head('r.grade')+`<div class="bars">${rows.map(m=>`<div class="brow"><span>${esc(evName(m[1]+'/'+m[2]))}</span><div class="track"><span style="width:${m[3]}%;background:${m[2]==='*'?'var(--dapo)':'var(--p2)'}"></span></div><span class="v">${pct(+m[3])} ±${num(+m[4],1)}</span></div>`).join('')}</div>`}
+  else if(id==='calibrate'){const rows=L.map(l=>l.match(/^(gemm|copy|elementwise|attention|decode)\s+(\d+)\s+([\d.]+)%\s+([+-][\d.]+)%/)).filter(Boolean);if(!rows.length)return;
+    const mx=Math.max(30,...rows.map(m=>+m[3]));h=head('r.cal')+`<div class="bars">${rows.map(m=>`<div class="brow"><span class="mono">${esc(m[1])}</span><div class="track"><span style="width:${m[3]/mx*100}%;background:var(--grpo)"></span></div><span class="v">${pct(+m[3])}</span></div>`).join('')}</div><p class="empty" style="margin-top:8px">MAPE, ${esc(t('r.over',{n:rows.reduce((a,m)=>a+ +m[2],0)}))}</p>`}
+  else if(id==='predict'){const ph=L.map(l=>l.match(/^(generate|logprobs|train)\s+([\d.]+)\s+(\d+)%\s+(\w+)/)).filter(Boolean),st=L.find(l=>/^step\s+[\d.]+/.test(l))?.match(/^step\s+([\d.]+)\s+([\d.e+]+) FLOPs/),run=L.find(l=>/^run:\s+\d+ steps/.test(l))?.match(/^run:\s+(\d+) steps, ([\d.]+ \w+)/);if(!ph.length)return;
+    const nm={generate:'ph.gen',logprobs:'ph.lp',train:'ph.train'},tot=ph.reduce((a,m)=>a+ +m[2],0);
+    h=head('r.pred')+`<div class="kv">${[[t('ch.step'),st?num(+st[1],3)+' s':'…'],['FLOPs',st?st[2]:'…'],[t('k.steps'),run?run[1]:'…'],[t('k.time'),run?run[2]:'…']].map(([k,v])=>`<div>${esc(k)}<div class="big">${esc(v)}</div></div>`).join('')}</div><div class="bars">${ph.map((m,i)=>`<div class="brow"><span>${esc(t(nm[m[1]]).split(' (')[0])}</span><div class="track"><span style="width:${m[2]/tot*100}%;background:var(--p${i+1})"></span></div><span class="v">${num(+m[2],3)} s</span></div>`).join('')}</div><p class="empty" style="margin-top:8px">${ph.map(m=>`${m[1]}: ${m[4]}-bound`).join(' · ')}</p>`}
+  else if(id==='validate'){const rows=L.map(l=>l.match(/^([0-9a-f]{16}-s\d-\w+)\s+fp\d+\s+(\d+).*?([+-][\d.]+%)\s+([\d.]+) s vs ([\d.]+) s$/)).filter(Boolean),v=L.find(l=>/^verdict:/.test(l));if(!rows.length)return;
+    h=head('r.val')+`<div class="scroll"><table class="t"><thead><tr><th>run</th><th>${esc(t('k.steps'))}</th><th>${esc(t('r.pred2'))}</th><th>${esc(t('r.meas'))}</th><th>±</th></tr></thead><tbody>${rows.map(m=>`<tr><td class="mono">${esc(m[1].slice(0,8))}…</td><td>${esc(m[2])}</td><td>${esc(m[4])} s</td><td>${esc(m[5])} s</td><td>${esc(m[3])}</td></tr>`).join('')}</tbody></table></div>`+(v?`<p class="look" style="margin-top:10px"><b>${esc(t('r.verdict'))}</b><span class="mono" style="font-size:13px">${esc(v.replace(/^verdict:\s+/,''))}</span></p>`:'')}
+  else if(id==='gains'){const out=[];let cur=null;for(const l of L){let m=l.match(/^(m\d) (\w+): experiment/);if(m){cur={g:m[1]+' '+(ALG[m[2]]||m[2]),rows:[]};out.push(cur);continue}
+      m=l.match(/^(arithmetic-\S+)\s+(\d+)\s+([\d.]+)%\s+([\d.]+)%\s+([+-][\d.]+) \[([+-][\d.]+), ([+-][\d.]+)\] pp.*?(improved|worse|unclear)$/);if(m&&cur)cur.rows.push(m)}
+    if(!out.length)return;h=head('r.gains')+`<div class="scroll"><table class="t"><thead><tr><th></th><th>n</th><th>${esc(t('r.before'))}</th><th>${esc(t('r.after'))}</th><th>pp [95%]</th><th>${esc(t('r.verdict'))}</th></tr></thead><tbody>${out.map(g=>`<tr><td colspan="6" style="font-weight:600;padding-top:9px">${esc(g.g)}</td></tr>`+g.rows.map(m=>`<tr><td>${esc(evName(m[1]))}</td><td>${m[2]}</td><td>${m[3]}%</td><td>${m[4]}%</td><td>${m[5]} [${m[6]}, ${m[7]}]</td><td><span class="verdict ${m[8]}">${esc(m[8])}</span></td></tr>`).join('')).join('')}</tbody></table></div>`}
+  else if(id==='change'){const p=L.find(l=>/^- speedup: [\d.]+x,/.test(l))?.match(/speedup: ([\d.]+)x/),m=L.find(l=>/speedup: predicted/.test(l))?.match(/predicted ([\d.]+)x, measured ([\d.]+)x/),vs=L.filter(l=>/^- verdict:/.test(l));if(!p&&!m)return;
+    const pv=m?+m[1]:+p[1],mv=m?+m[2]:null,mx=Math.max(pv,mv||0)*1.15;
+    h=head('r.change')+`<div class="bars">${[[t('r.pred2'),pv,'var(--p2)'],[t('r.meas'),mv,'var(--ink)']].map(([k,v,c])=>`<div class="brow"><span>${esc(k)}</span><div class="track">${v?`<span style="width:${v/mx*100}%;background:${c}"></span>`:''}</div><span class="v">${v?num(v,2)+'×':'…'}</span></div>`).join('')}</div>`+vs.map(v=>`<p class="look" style="margin-top:10px"><b>${esc(t('r.verdict'))}</b><span class="mono" style="font-size:13px">${esc(v.replace(/^- verdict:\s+/,''))}</span></p>`).join('')}
+  else if(id==='versus')h=resVersus(L);
+  else if(id==='joint'){if(L.some(l=>/^residuals:/.test(l)))h=resJoint()}
+  else if(id==='backtest'){if(L.some(l=>/^last\s/.test(l)))h=resBacktest()}
+  else if(id==='power')h=resPower(L);
+  if(!h)return;const sig=h+'|'+VS.length+'|'+PW;if(box._h===sig)return;box._h=sig;box.innerHTML=h;
+  if(id==='versus')drawVersus();if(id==='joint'||id==='backtest')drawFit();if(id==='power')drawPower();
+}
+let VS=[];
+function resVersus(L){VS=L.map(l=>l.match(/^(m\d): other - base ([+-][\d.]+) pp \[([+-][\d.]+), ([+-][\d.]+)\]/)).filter(Boolean).map(m=>[SIZES.indexOf(m[1]),+m[2],+m[3],+m[4]]);if(!VS.length)return '';return `<h3>${esc(t('r.versus',{o:ALG[S.vals.other]}))}</h3>${fig('r-vs',260)}<p class="empty">${esc(t('r.vsTake'))}</p>`}
+function drawVersus(){const d=RS.versus[S.vals.other][S.vals.at],host=$('r-vs');
+  chart(host,{x:[-.5,4.5],y:[-4,10],L:34,B:24,yticks:[-4,-2,0,2,4,6,8,10],yfmt:v=>v>0?'+'+v:v<0?'−'+(-v):'0',zero:0,xticks:SIZES.map((z,i)=>({v:i,l:z})),
+    series:[{type:'err',vals:true,color:`var(--${S.vals.other})`,pts:VS}]});
+  hover(host,(mx,my,m)=>{if(!m)return null;const i=Math.round((mx-m.L)/((m.W-m.L-m.R)/5)-.5);if(i<0||i>4)return null;const z=SIZES[i],v=d[z];
+    return{x:m.X(i),y:m.y(v.diff[0]),html:`<b>${z}</b>: ${sg(v.diff[0])} [${mn(v.diff[1])}, ${mn(v.diff[2])}]<br>GRPO ${num(v.baseR,1)} · ${ALG[S.vals.other]} ${num(v.otherR,1)}<br>${t('k.steps')}: ${int(Math.min(...v.baseSteps))}–${int(Math.max(...v.baseSteps))} · ${int(Math.min(...v.otherSteps))}–${int(Math.max(...v.otherSteps))}`}})}
+function resJoint(){const J=RS.joint[S.vals.algo];return `<h3>${esc(t('r.joint'))}</h3><div class="kv"><div>${esc(t('r.resid'))}<div class="big">${num(J.rmse,2)}</div>${esc(t('r.over',{n:J.points}))}</div></div>${fig('r-fit',240)}<div class="legend">${SIZES.map((z,i)=>`<span><i style="background:var(--s${i+1})"></i>${z}</span>`).join('')}</div>`}
+function resBacktest(){const b=RS.backtest[S.vals.algo][S.vals.hide],iv=b.lastInterval;
+  return `<h3>${esc(t('r.backtest'))} · ${S.vals.hide}</h3><div class="kv"><div>${esc(t('r.endF'))}<div class="big">${num(b.lastPredicted,1)}</div>${iv?`[${num(iv[0],1)}, ${num(iv[1],1)}]`:''}</div><div>${esc(t('r.endM'))}<div class="big">${num(b.lastMeasured,1)}</div></div><div>${esc(t('r.heldRms'))}<div class="big">${num(b.heldRms,2)}</div></div></div>${fig('r-fit',220)}<div class="legend">${b.fitOn.map(z=>`<span><i style="background:var(--s${SIZES.indexOf(z)+1})"></i>${z} ${esc(t('r.used'))}</span>`).join('')}<span><i style="background:var(--ink);border-radius:50%"></i>${S.vals.hide} ${esc(t('r.real'))}</span><span><i class="dash"></i>${S.vals.hide} ${esc(t('r.forecast'))}</span></div>`}
+function drawFit(){
+  const a=S.vals.algo,J=RS.joint[a],bt=S.wf==='backtest'?RS.backtest[a][S.vals.hide]:null,held=bt?S.vals.hide:null,vis=SIZES.filter(z=>!(held==='m4'&&z==='m5'));
+  const all=Object.values(J.sizes).flatMap(v=>v.points),ymax=Math.ceil((Math.max(...all.map(p=>p[1]))+3)/10)*10,lc=all.map(p=>Math.log10(p[0])),x0=10**Math.floor(Math.min(...lc)),x1=10**Math.ceil(Math.max(...lc));
+  const series=[];
+  vis.forEach(z=>{const col=`var(--s${SIZES.indexOf(z)+1})`;if(z===held)series.push({type:'dots',pts:J.sizes[z].points,color:'var(--ink)',r:3,ring:true});else series.push({type:'dots',pts:J.sizes[z].points,color:col,op:bt?.35:.5,r:2.2})});
+  vis.forEach(z=>{const col=`var(--s${SIZES.indexOf(z)+1})`;if(z===held)series.push({pts:bt.curve,color:'var(--pred)',w:3,dash:true,label:z});else series.push({pts:bt?bt.fitted[z]:J.sizes[z].curve,color:col,label:z})});
+  const xt=[];for(let k=Math.log10(x0);k<=Math.log10(x1);k++)if(WORDS[k])xt.push({v:10**k,l:WORDS[k]});
+  chart($('r-fit'),{x:[x0,x1],xlog:true,y:[0,ymax],L:30,R:30,B:24,yticks:[0,ymax/2,ymax],xticks:xt,series,xlabel:''});
+}
+let PW=0;
+function resPower(L){const line=L.filter(l=>/^(final R|power|seeds):/.test(l));PW=L.filter(l=>/^final R:/.test(l)).length;if(!PW)return '';return `<h3>${esc(t('r.power'))} · ${ALG[S.vals.algo]}</h3>${fig('r-pw',230)}${line.length?`<p class="look mono" style="font-size:12.5px;white-space:pre-wrap">${line.slice(-3).map(esc).join('\n')}</p>`:''}`}
+function drawPower(){const d=RS.beforeAfter[S.vals.algo];const pts=[],mean=[];SIZES.slice(0,PW).forEach((z,i)=>{d[z].seeds.forEach((v,k)=>pts.push([i+(k-2)*.09,v]));mean.push([i,d[z].after[0]])});
+  const ymax=Math.ceil((Math.max(...pts.map(p=>p[1]))+2)/10)*10,stp=ymax>40?20:10;
+  chart($('r-pw'),{x:[-.5,4.5],y:[0,ymax],L:30,B:24,yticks:Array.from({length:ymax/stp+1},(_,k)=>k*stp),xticks:SIZES.map((z,i)=>({v:i,l:z})),series:[{type:'dots',pts,color:`var(--${S.vals.algo})`,r:4,ring:true}]});
+  hover($('r-pw'),(mx,my,m)=>{const i=Math.round((mx-m.L)/((m.W-m.L-m.R)/5)-.5);if(i<0||i>4)return null;const z=SIZES[i];return{x:m.X(i),y:m.y(d[z].after[0]),html:`<b>${z}</b>: ${d[z].seeds.map(v=>num(v,1)).join(', ')}<br>${t('r.mean')} ${num(d[z].after[0],1)}`}})}
+
+/* ---------- evidence ---------- */
+function renderEvidence(){
+  const C=[['c1','validate',{},'docs/writeups/01-cost-model.md','src/scalelab/costmodel'],['c2',null,{},'docs/writeups/01-cost-model.md','src/scalelab/costmodel/rlstep.py'],['c3','change',{},'docs/writeups/01-cost-model.md','src/scalelab/costmodel/report.py'],['c4','joint',{algo:'grpo'},'docs/writeups/02-scaling.md','src/scalelab/analysis/scaling.py'],['c5','backtest',{algo:'grpo',hide:'m5'},'docs/writeups/02-scaling.md','src/scalelab/analysis/scaling.py'],['c6','versus',{other:'dapo',at:'flops'},'docs/writeups/02-scaling.md','src/scalelab/analysis/versus.py']];
+  $('claims').innerHTML=C.map(([k,wf,v,wu,code])=>`<div class="claim"><div class="big">${esc(t(k+'.n'))}</div><p>${esc(t(k+'.p'))}</p><p class="how">${esc(t(k+'.h'))}</p><div class="links">${wf?`<button data-go="${wf}" data-v='${JSON.stringify(v)}'>${esc(t('c.see'))} →</button>`:''}<a href="${GH+wu}">${esc(t('c.wu'))}</a><a href="${GH+code}">${esc(t('c.code'))}</a></div></div>`).join('');
+  if(!RS)return;
+  $('ba-legend').innerHTML=`<span><i style="border:2px solid var(--muted);background:transparent;border-radius:50%"></i>${lang==='tr'?'RL öncesi':'Before RL'}</span>`+Object.keys(ALG).map(a=>`<span><i style="background:var(--${a})"></i>${ALG[a]}</span>`).join('');
+  drawBA();
+  const Co=RS.cost,t4=Co.phases.filter(p=>p.device==='t4'),a1=Co.phases.filter(p=>p.device==='a100-40g'),FL=[...new Set(t4.map(p=>p.flops))].sort((a,b)=>a-b),PH=['generate','logprobs','train'];
+  const tot=(rows,f,k)=>rows.filter(p=>p.flops===f).reduce((s,p)=>s+p[k],0),mx=Math.max(...FL.flatMap(f=>[tot(t4,f,'predicted'),tot(t4,f,'measured')]));
+  $('cost-bars').innerHTML=FL.map((f,i)=>['predicted','measured'].map((k,j)=>{const segs=PH.map((ph,n)=>`<span style="width:${t4.find(p=>p.flops===f&&p.phase===ph)[k]/mx*100}%;background:var(--p${n+1});border-radius:2px"></span>`).join('');const err=tot(t4,f,'predicted')/tot(t4,f,'measured')-1;
+    return `<div class="brow"${j===0&&i?' style="margin-top:6px"':''}><span>${j===0?`<b>m${i+1}</b> `+esc(t('r.pred2').toLowerCase()):esc(t('r.meas').toLowerCase())}</span><div class="track" style="background:none">${segs}</div><span class="v">${num(tot(t4,f,k),2)} s${j?` <small style="color:var(--muted)">${err>=0?'+':'−'}${num(Math.abs(err*100),0)}%</small>`:''}</span></div>`}).join('')).join('');
+  const ups=PH.flatMap(ph=>FL.map(f=>({ph,f,v:t4.find(p=>p.flops===f&&p.phase===ph).measured/a1.find(p=>p.flops===f&&p.phase===ph).measured}))),um=Math.ceil(Math.max(...ups.map(u=>u.v)));
+  const nm={generate:'ph.gen',logprobs:'ph.lp',train:'ph.train'};
+  $('a100-bars').innerHTML=PH.map((ph,n)=>FL.map((f,i)=>{const u=ups.find(q=>q.ph===ph&&q.f===f);return `<div class="brow"${i===0&&n?' style="margin-top:6px"':''}><span>${i===0?`<b>${esc(t(nm[ph]).split(' (')[0])}</b> `:''}m${i+1}</span><div class="track" style="background:none"><span style="width:${u.v/um*100}%;background:var(--p${n+1})"></span></div><span class="v">${num(u.v,2)}×</span></div>`}).join('')).join('');
+}
+function drawBA(){const d=RS.beforeAfter,host=$('fig-ba'),off={grpo:-.18,dapo:0,rloo:.18};
+  chart(host,{x:[-.5,4.5],y:[0,55],L:32,B:24,yticks:[0,10,20,30,40,50],xticks:SIZES.map((z,i)=>({v:i,l:`${z} · ${num(RS.params[z]/1e6,1)}M`})),series:[],after(m,s){let h=s.innerHTML;
+  SIZES.forEach((z,i)=>{const b=d.grpo[z].before;h+=`<line x1="${m.X(i)-24}" x2="${m.X(i)+24}" y1="${m.y(b[0])}" y2="${m.y(b[0])}" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 3"/>`;
+    for(const a of Object.keys(ALG)){const v=d[a][z].after,x=m.X(i+off[a]);h+=`<line x1="${x}" x2="${x}" y1="${m.y(b[0])}" y2="${m.y(v[0])}" stroke="var(--${a})" stroke-opacity=".3" stroke-width="5"/><line x1="${x}" x2="${x}" y1="${m.y(v[1])}" y2="${m.y(v[2])}" stroke="var(--${a})" stroke-width="2"/><circle cx="${x}" cy="${m.y(v[0])}" r="5.5" fill="var(--${a})" stroke="var(--bg)" stroke-width="2"/>`}
+    h+=`<circle cx="${m.X(i)}" cy="${m.y(b[0])}" r="5" fill="var(--bg)" stroke="var(--muted)" stroke-width="2"/>`});
+  h+=`<text class="m" x="${m.L}" y="${m.T+2}">${esc(t('u.points'))}</text>`;s.innerHTML=h}});
+  if(!host._hov){host._hov=1;hover(host,(mx,my,mm)=>{const i=Math.round((mx-mm.L)/((mm.W-mm.L-mm.R)/5)-.5);if(i<0||i>4)return null;const z=SIZES[i];
+    return{x:mm.X(i),y:mm.y(d.dapo[z].after[0]),html:`<b>${z}</b> · ${lang==='tr'?'önce':'before'} ${num(d.grpo[z].before[0],1)}<br>`+Object.keys(ALG).map(a=>`${ALG[a]}: ${num(d[a][z].after[0],1)} (${sg(d[a][z].gain[0])})`).join('<br>')}})}
+}
+
+/* ---------- what is built ---------- */
+function renderBuilt(){
+  if(!RE)return;const tot=RE.modules.reduce((a,m)=>a+m.lines,0),mx=Math.max(...RE.modules.map(m=>m.lines));
+  $('facts').innerHTML=[[int(tot),t('f.lines')],[int(RE.tests),t('f.tests',{f:RE.testFiles})],[int(RE.commits),t('f.commits',{a:RE.first,b:RE.last})],['85',t('f.runs')]].map(([b,p])=>`<div><div class="big">${esc(b)}</div>${esc(p)}</div>`).join('');
+  $('mods').innerHTML=[...RE.modules].sort((a,b)=>b.lines-a.lines).map(m=>`<div class="mod"><a href="${GH}src/scalelab/${m.name}">${esc(m.name)}</a><div class="bar" style="width:${m.lines/mx*100}%"></div><span class="v" style="text-align:right;font-size:13px;color:var(--muted)">${int(m.lines)}</span><span class="d">${esc(t('mod.'+m.name))}</span></div>`).join('');
+  drawFlow();
+}
+function drawFlow(){const host=$('fig-flow'),s=host.querySelector('svg'),W0=host.clientWidth,H=host.clientHeight;if(!W0)return;
+  const nodes=[['cfg',0,0],['hash',1,0],['cost',2,0],['loop',1,1],['tel',2,1],['reg',1,2],['ana',2,2]];const narrow=W0<460,cw=(W0-20)/3,bw=Math.min(cw-18,170),rh=(H-20)/3,bh=Math.min(rh-22,52);
+  const pos=k=>{const n=nodes.find(x=>x[0]===k);return[10+cw*n[1]+cw/2,10+rh*n[2]+rh/2]};
+  const edges=[['cfg','hash'],['hash','cost'],['hash','loop'],['loop','tel'],['loop','reg'],['tel','reg'],['reg','ana']];let h='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>';
+  for(const [a,b] of edges){const[x1,y1]=pos(a),[x2,y2]=pos(b);const dx=x2-x1,dy=y2-y1,ex=dx?Math.sign(dx)*bw/2:0,ey=dy?Math.sign(dy)*bh/2:0;h+=`<line x1="${x1+ex}" y1="${y1+ey}" x2="${x2-ex-(dx?Math.sign(dx)*3:0)}" y2="${y2-ey-(dy?Math.sign(dy)*3:0)}" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>`}
+  for(const [k] of nodes){const[x,y]=pos(k);h+=`<rect x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" rx="9" fill="var(--panel)" stroke="var(--rule)"/><text x="${x}" y="${y+4}" text-anchor="middle" font-weight="600" style="font-size:${narrow?11.5:13}px">${esc(t('flow.'+k))}</text>`}
+  s.setAttribute('viewBox',`0 0 ${W0} ${H}`);s.innerHTML=h;
+  if(!host._ro){host._ro=new ResizeObserver(drawFlow);host._ro.observe(host)}}
+function renderLimits(){$('lims').innerHTML=[1,2,3,4,5,6].map(i=>`<div><h3>${esc(t('l'+i+'.h'))}</h3><p>${esc(t('l'+i+'.p'))}</p></div>`).join('')}
+
+/* ---------- plain-language tips for output lines ---------- */
+const OPS={
+ gemm:{en:'Matrix multiplication (GEMM): big grids of multiply-and-add, where most of a model\'s arithmetic happens.',tr:'Matris çarpımı (GEMM): bir modelin hesaplamasının çoğunun yapıldığı büyük çarp-topla tabloları.'},
+ copy:{en:'Memory copies: moving blocks of data from one place to another, to measure how fast this computer moves data.',tr:'Bellek kopyaları: veri bloklarını bir yerden başka bir yere taşımak; bu bilgisayarın veriyi ne kadar hızlı taşıdığını ölçer.'},
+ elementwise:{en:'Element-wise steps: small operations applied to every number on its own (normalising, position encoding, activation, adding back), forwards and, for learning, backwards.',tr:'Eleman bazlı adımlar: her sayıya tek tek uygulanan küçük işlemler (normalleştirme, konum kodlama, aktivasyon, geri ekleme); ileri yönde ve öğrenme için geri yönde.'},
+ attention:{en:'Attention: the step where each token (word piece) looks at the tokens before it to decide what matters, timed at several text lengths.',tr:'Attention (dikkat): her token\'ın (kelime parçası) neyin önemli olduğuna karar vermek için kendinden önceki token\'lara baktığı adım; birkaç metin uzunluğunda ölçüldü.'},
+ decode:{en:'Decoding: writing an answer one token (word piece) at a time. At this model size, this is where RL spends most of its time.',tr:'Decoding (çözme): cevabı her seferinde bir token (kelime parçası) yazmak. Bu model boyutunda RL zamanının çoğunu burada geçirir.'},
+ 'gemv-decode':{en:'Matrix × vector products used while writing one token at a time: little work per call, so speed is limited by other things.',tr:'Her seferinde bir token yazılırken kullanılan matris × vektör çarpımları: çağrı başına iş az, bu yüzden hızı başka şeyler sınırlar.'},
+ norm:{en:'Normalisation: rescales each token\'s numbers to a steady size before the next step.',tr:'Normalleştirme: bir sonraki adımdan önce her token\'ın sayılarını sabit bir büyüklüğe ölçekler.'},
+ 'norm.grad':{en:'Normalisation run backwards, during learning, to work out how the model should change.',tr:'Normalleştirmenin geri yönde çalıştırılması: öğrenme sırasında modelin nasıl değişmesi gerektiğini hesaplar.'},
+ rope:{en:'Rotary position encoding (RoPE): marks where each token sits in the text.',tr:'Döner konum kodlaması (RoPE): her token\'ın metinde nerede durduğunu işaretler.'},
+ 'rope.grad':{en:'Position encoding run backwards, during learning.',tr:'Konum kodlamasının öğrenme sırasında geri yönde çalıştırılması.'},
+ act:{en:'Activation function: the bend in each layer that lets the model learn more than straight lines.',tr:'Aktivasyon fonksiyonu: her katmandaki, modelin düz çizgilerden fazlasını öğrenmesini sağlayan büküm.'},
+ 'act.grad':{en:'Activation function run backwards, during learning.',tr:'Aktivasyon fonksiyonunun öğrenme sırasında geri yönde çalıştırılması.'},
+ residual:{en:'Residual add: adding a layer\'s result back onto its input (the "skip" connection).',tr:'Residual toplama: bir katmanın sonucunu kendi girdisine geri eklemek ("atlama" bağlantısı).'}
+};
+const op=(n)=>OPS[n]?.[lang]||n;
+const PH={generate:{en:'Writing answers: the model answers each problem 8 times, one token at a time.',tr:'Cevap yazma: model her problemi 8 kez, her seferinde bir token yazarak cevaplar.'},logprobs:{en:'Scoring answers: reading the answers again to get each token\'s probability (also under the original model, for GRPO).',tr:'Cevapları puanlama: her token\'ın olasılığını bulmak için cevapları yeniden okumak (GRPO için orijinal modele göre de).'},train:{en:'Learning: working out how to change the model, then updating it.',tr:'Öğrenme: modelin nasıl değişmesi gerektiğini hesaplayıp onu güncellemek.'},step:{en:'The whole training step.',tr:'Eğitim adımının tamamı.'}};
+const phase=n=>PH[n]?.[lang]||n;
+const bound=b=>({compute:{en:'arithmetic',tr:'hesaplama'},memory:{en:'moving data in memory',tr:'bellekte veri taşıma'},launch:{en:'start-up costs',tr:'başlatma maliyetleri'}}[b]?.[lang]||b);
+const nn=(x)=>lang==='tr'?String(x).replace('.',','):String(x);
+const pc=(v)=>{v=String(v);return lang==='tr'?(/^[+-]/.test(v)?v[0]+'%'+nn(v.slice(1)):'%'+nn(v)):v+'%'};
+const GL=[
+ {re:/^\$ uv run scalelab bench\b/,en:()=>'The command. It times the basic building blocks of model m1, the smallest model, on this computer\'s processor, so the cost model can learn how fast this machine is.',tr:()=>'Komut. En küçük model olan m1\'in temel yapı taşlarının bu bilgisayarın işlemcisindeki süresini ölçer; böylece maliyet modeli bu makinenin ne kadar hızlı olduğunu öğrenir.'},
+ {re:/^\$ uv run scalelab cost calibrate\b/,en:()=>'The command. It fits the cost model to those timings: a few numbers per kind of operation, so it can then predict whole training steps it has never seen.',tr:()=>'Komut. Maliyet modelini bu ölçümlere uydurur: her işlem türü için birkaç sayı; böylece daha önce hiç görmediği eğitim adımlarını tahmin edebilir.'},
+ {re:/^\$ uv run scalelab\b/,en:()=>'The exact command being run. '+t('wf.'+S.wf+'.w'),tr:()=>'Çalıştırılan komutun tam hali. '+t('wf.'+S.wf+'.w')},
+ {re:/^hardware:\s+(\S+)/,en:m=>m[1]==='cpu'?'Which chip is measured: cpu, the computer\'s main processor, with no graphics card (GPU).':`Which chip is measured: ${m[1]}.`,tr:m=>m[1]==='cpu'?'Hangi çipin ölçüldüğü: cpu, yani bilgisayarın ana işlemcisi; ekran kartı (GPU) kullanılmıyor.':`Hangi çipin ölçüldüğü: ${m[1]}.`},
+ {re:/^models:\s+\S*?(m\d)\b/,en:m=>`Which model's shapes are timed: ${m[1]}${m[1]==='m1'?', the smallest of the five models (0.8 million parameters)':''}. Its layer sizes decide the sizes of the operations measured.`,tr:m=>`Hangi modelin boyutlarının ölçüldüğü: ${m[1]}${m[1]==='m1'?', beş modelin en küçüğü (0,8 milyon parametre)':''}. Ölçülen işlemlerin boyutlarını onun katman büyüklükleri belirler.`},
+ {re:/^precision:\s+(fp\d+)/,en:m=>m[1]==='fp32'?'How numbers are stored: fp32 means 32 bits each, standard precision. fp16 (16 bits) is faster on GPUs but less exact.':'How numbers are stored: fp16 means 16 bits each, half precision: faster on GPUs, less exact than fp32.',tr:m=>m[1]==='fp32'?'Sayıların nasıl saklandığı: fp32, her biri 32 bit, yani standart hassasiyet. fp16 (16 bit) GPU\'larda daha hızlıdır ama daha az kesindir.':'Sayıların nasıl saklandığı: fp16, her biri 16 bit, yarı hassasiyet: GPU\'larda daha hızlı, fp32\'den daha az kesin.'},
+ {re:/^results:/,en:()=>'The folder where these timings are saved.',tr:()=>'Bu ölçümlerin kaydedildiği klasör.'},
+ {re:/^(gemm|copy|elementwise|attention|decode):\s+(\d+) cases: (\d+) timings in (\d+) s/,en:m=>`${op(m[1])} ${m[2]} different sizes were tried and ${m[3]} measurements taken, in ${m[4]} s.`,tr:m=>`${op(m[1])} ${m[2]} farklı boyut denendi ve ${m[3]} ölçüm alındı, ${m[4]} saniyede.`},
+ {re:/^\[exit (\d+) · ([\d.,]+) s\]/,en:m=>m[1]==='0'?`Finished without an error (exit code 0) in ${m[2]} seconds.`:`Stopped with exit code ${m[1]}: something went wrong (0 would mean success).`,tr:m=>m[1]==='0'?`Hatasız bitti (çıkış kodu 0), ${m[2]} saniyede.`:`${m[1]} çıkış koduyla durdu: bir şeyler ters gitti (0 başarı anlamına gelirdi).`},
+ {re:/^measured on:/,en:()=>'The software and chip these timings come from: the PyTorch version, the NVIDIA GPU toolkit (CUDA; "none" when there is no NVIDIA GPU) and the processor. If any of them changes later, ScaleLab warns that the fit may be out of date.',tr:()=>'Bu ölçümlerin geldiği yazılım ve çip: PyTorch sürümü, NVIDIA GPU araç seti (CUDA; NVIDIA GPU yoksa "none") ve işlemci. Bunlardan biri sonradan değişirse ScaleLab, uydurmanın eskimiş olabileceği konusunda uyarır.'},
+ {re:/^samples:\s+(\d+)/,en:m=>`${m[1]} timings from the measurement step are used to fit the cost model.`,tr:m=>`Ölçüm adımından gelen ${m[1]} ölçüm, maliyet modelini uydurmak için kullanılıyor.`},
+ {re:/^group\s+compute\s+memory\s+launch/,en:()=>'The fitted cost model: three numbers for each kind of operation. compute: the share of the chip\'s top arithmetic speed it really reaches. memory: the same for the speed of reading and writing memory. launch: the fixed start-up cost every call pays, however small, in microseconds (millionths of a second). 1.000 means that limit never slowed it down, so it was left at full speed.',tr:()=>'Uydurulmuş maliyet modeli: her işlem türü için üç sayı. compute: çipin en yüksek hesaplama hızının gerçekte ulaşılan payı. memory: aynısı, belleğe okuma-yazma hızı için. launch: her çağrının, ne kadar küçük olursa olsun, ödediği sabit başlatma maliyeti, mikrosaniye (saniyenin milyonda biri) olarak. 1,000, o sınırın onu hiç yavaşlatmadığı, bu yüzden tam hızda bırakıldığı anlamına gelir.'},
+ {re:/^([a-z][a-z.\-]*)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+) us$/,en:m=>{const c=+m[2],me=+m[3];return `${op(m[1])} ${c>=1?'Arithmetic speed never limits it':`It reaches ${Math.round(c*100)}% of the chip's top arithmetic speed`}; ${me>=1?'memory speed never limits it':`${Math.round(me*100)}% of its top memory speed`}; ${+m[4]>0?`each call costs about ${m[4]} µs just to start`:'no measurable start-up cost per call'}.`},tr:m=>{const c=+m[2],me=+m[3];return `${op(m[1])} ${c>=1?'Hesaplama hızı onu hiç sınırlamıyor':`Çipin en yüksek hesaplama hızının %${Math.round(c*100)}'ine ulaşıyor`}; ${me>=1?'bellek hızı onu hiç sınırlamıyor':`en yüksek bellek hızının %${Math.round(me*100)}'ine`}; ${+m[4]>0?`her çağrı yalnızca başlamak için yaklaşık ${nn(m[4])} µs harcıyor`:'çağrı başına ölçülebilir bir başlatma maliyeti yok'}.`}},
+ {re:/^suite\s+samples\s+MAPE\s+bias\s+worst/,en:()=>'How well the fitted model predicts the timings, group by group. samples: how many timings. MAPE: the average size of its error, ignoring direction. bias: the average direction (+ means it guesses more time than measured, − less). worst: its single biggest miss.',tr:()=>'Uydurulmuş modelin ölçümleri ne kadar iyi tahmin ettiği, grup grup. samples: ölçüm sayısı. MAPE: yönü dikkate almadan hatasının ortalama büyüklüğü. bias: ortalama yön (+ ölçülenden fazla süre tahmin ettiği, − az tahmin ettiği anlamına gelir). worst: en büyük tek ıskalaması.'},
+ {re:/^(gemm|copy|elementwise|attention|decode)\s+(\d+)\s+([\d.]+)%\s+([+-][\d.]+)%\s+([+-][\d.]+)%/,en:m=>`${op(m[1])} Over ${m[2]} timings the prediction misses by ${m[3]}% on average; on balance it guesses ${+m[4]>=0?'slightly too much':'slightly too little'} time (${m[4]}%); its biggest single miss is ${m[5]}%.`,tr:m=>`${op(m[1])} ${m[2]} ölçüm üzerinden tahmin ortalama ${pc(m[3])} ıskalıyor; genelde ${+m[4]>=0?'biraz fazla':'biraz az'} süre tahmin ediyor (${pc(m[4])}); en büyük tek ıskalaması ${pc(m[5])}.`},
+ {re:/^saved:/,en:()=>'Where the result was saved. Later commands (predict, validate) read it from there.',tr:()=>'Sonucun kaydedildiği yer. Sonraki komutlar (predict, validate) onu oradan okur.'},
+ {re:/^experiment:/,en:()=>'The experiment\'s name, its fingerprint (config hash: the same settings always give the same one) and the random seed.',tr:()=>'Deneyin adı, parmak izi (config hash: aynı ayarlar her zaman aynısını verir) ve rastgele seed.'},
+ {re:/^run:\s+[0-9a-f]{16}-s\d/,en:()=>'The run\'s id: fingerprint, seed and code version. The same id means the same experiment, so it is never run twice by accident.',tr:()=>'Çalıştırmanın kimliği: parmak izi, seed ve kod sürümü. Aynı kimlik aynı deney demektir, bu yüzden yanlışlıkla iki kez çalıştırılmaz.'},
+ {re:/^code:/,en:()=>'The exact code version (git commit). "clean" means no unsaved edits, so the result can be traced back to this code.',tr:()=>'Tam kod sürümü (git commit). "clean", kaydedilmemiş değişiklik olmadığı anlamına gelir; böylece sonuç bu koda kadar izlenebilir.'},
+ {re:/^deterministic:/,en:()=>'Deterministic mode: the same run gives the same numbers every time, to the last digit.',tr:()=>'Deterministik mod: aynı çalıştırma her seferinde son basamağına kadar aynı sayıları verir.'},
+ {re:/^home:/,en:()=>'The lab folder where runs, their records and the registry are kept.',tr:()=>'Çalıştırmaların, kayıtlarının ve kayıt defterinin tutulduğu laboratuvar klasörü.'},
+ {re:/^metrics:/,en:()=>'Where this run\'s per-step measurements (telemetry) are written.',tr:()=>'Bu çalıştırmanın adım başına ölçümlerinin (telemetri) yazıldığı yer.'},
+ {re:/^gradings:\s+\$?\S*\//,en:()=>'Where this run\'s test results are saved, problem by problem.',tr:()=>'Bu çalıştırmanın test sonuçlarının problem problem kaydedildiği yer.'},
+ {re:/^warm start:/,en:()=>'The trained model this RL run starts from.',tr:()=>'Bu RL çalıştırmasının başladığı eğitilmiş model.'},
+ {re:/^throughput:/,en:()=>'The speed alarm (it warns if steps run slower than predicted) is off until the cost model has been validated on this machine.',tr:()=>'Hız alarmı (adımlar tahminden yavaş giderse uyarır), maliyet modeli bu makinede doğrulanana kadar kapalı.'},
+ {re:/^step 0 \(the warm start\)/,en:()=>'The test score before any RL: the starting point every later score is compared with. "sampled" is the score when answers are drawn at random rather than picked as the most likely.',tr:()=>'Herhangi bir RL öncesi test puanı: sonraki her puanın karşılaştırıldığı başlangıç noktası. "sampled", cevaplar en olası olan seçilmek yerine rastgele çekildiğindeki puandır.'},
+ {re:/^step [\d,]+: reward ([\d.]+)/,en:m=>`A training step: reward ${m[1]} is the share of this step's practice answers that were right; then the test score, and how fast it is going.`,tr:m=>`Bir eğitim adımı: ödül ${nn(m[1])}, bu adımdaki pratik cevapların doğru olanlarının payı; ardından test puanı ve ne kadar hızlı gittiği.`},
+ {re:/^step [\d,]+: loss/,en:()=>'Training progress: loss is how wrong the model\'s guesses of the next token are (lower is better), then the test score and the speed.',tr:()=>'Eğitim ilerlemesi: loss, modelin bir sonraki token tahminlerinin ne kadar yanlış olduğudur (düşük olan iyi), ardından test puanı ve hız.'},
+ {re:/^step \d+: WARN collapse/,en:()=>'The alarm: almost every problem\'s 8 answers scored the same, so there is nothing left to learn from. Training has collapsed.',tr:()=>'Alarm: neredeyse her problemin 8 cevabı aynı puanı aldı, yani öğrenilecek bir şey kalmadı. Eğitim çöktü.'},
+ {re:/^done:/,en:()=>'Finished: how many steps, how long, and how much computation (FLOPs: arithmetic operations) it took in total.',tr:()=>'Bitti: kaç adım, ne kadar sürede ve toplamda ne kadar hesaplama (FLOP: aritmetik işlem) harcandığı.'},
+ {re:/^already done:/,en:()=>'This exact experiment (same settings, seed and code) already ran, so ScaleLab skips it instead of wasting compute.',tr:()=>'Bu deney (aynı ayarlar, seed ve kod) zaten çalıştı, bu yüzden ScaleLab hesaplama harcamak yerine onu atlıyor.'},
+ {re:/^verdict:|^- verdict:/,en:()=>'ScaleLab\'s own conclusion, in one line.',tr:()=>'ScaleLab\'ın tek satırlık kendi sonucu.'}
+ ,{re:/^started$/,en:()=>'The run has begun: training starts now.',tr:()=>'Çalıştırma başladı: eğitim şimdi başlıyor.'},
+ {re:/^model:\s+(m\d), step ([\d,]+), trained on (\w+) at difficulties ([\d, ]+)/,en:m=>`Which model is tested: ${m[1]} after ${m[2]} training steps, trained on ${m[3]} with ${m[4]}-digit problems.`,tr:m=>`Hangi modelin test edildiği: ${m[2]} eğitim adımından sonra ${m[1]}; ${m[4]} basamaklı ${m[3]==='arithmetic'?'aritmetik':m[3]} problemleriyle eğitildi.`},
+ {re:/^(arithmetic-\d+(?:\/[*+\-])?)\s+([\d.]+)% ± ([\d.]+)%\s+\((\d+) of (\d+)\)/,en:m=>`${evName(m[1])}: ${m[2]}% right (${m[4]} of ${m[5]} problems). ± ${m[3]}% is the margin of error: the true score is very likely within that range.`,tr:m=>`${evName(m[1])}: ${pc(m[2])} doğru (${m[5]} problemden ${m[4]}). ± ${pc(m[3])} hata payıdır: gerçek puan büyük olasılıkla bu aralıkta.`},
+ {re:/^calibration:/,en:()=>'The fitted cost model this command uses (made by "Measure this computer").',tr:()=>'Bu komutun kullandığı uydurulmuş maliyet modeli ("Bu bilgisayarı ölç" iş akışı üretir).'},
+ {re:/^validation:/,en:()=>'The record of how accurate the cost model has been on this machine; it sets how much to trust a new prediction.',tr:()=>'Maliyet modelinin bu makinede ne kadar isabetli olduğunun kaydı; yeni bir tahmine ne kadar güvenileceğini belirler.'},
+ {re:/^answers:\s+([\d.]+) tokens/,en:m=>`How long an answer is expected to be (about ${m[1]} tokens), taken from the worked solutions the model learned from. Longer answers take longer to write.`,tr:m=>`Bir cevabın beklenen uzunluğu (yaklaşık ${nn(m[1])} token), modelin öğrendiği çözümlü örneklerden alındı. Uzun cevapları yazmak daha uzun sürer.`},
+ {re:/^phase\s+seconds\s+share\s+bound/,en:()=>'The predicted time of one training step, split into its three phases. seconds: predicted time. share: its part of the step. bound: what limits it most (compute = arithmetic, memory = moving data, launch = start-up costs). slowest op class: the kind of operation that takes the most time in that phase.',tr:()=>'Bir eğitim adımının tahmini süresi, üç aşamasına bölünmüş. seconds: tahmini süre. share: adımdaki payı. bound: onu en çok neyin sınırladığı (compute = hesaplama, memory = veri taşıma, launch = başlatma maliyetleri). slowest op class: o aşamada en çok zaman alan işlem türü.'},
+ {re:/^(generate|logprobs|train)\s+([\d.]+)\s+(\d+)%\s+(compute|memory|launch)\s+(\S+) ([\d.]+) s/,en:m=>`${phase(m[1])} Predicted ${m[2]} s, ${m[3]}% of the step, limited mostly by ${bound(m[4])}; its slowest part is ${m[5]} (${m[6]} s).`,tr:m=>`${phase(m[1])} Tahmin ${nn(m[2])} sn, adımın %${m[3]}'i; en çok ${bound(m[4])} sınırlıyor; en yavaş kısmı ${m[5]} (${nn(m[6])} sn).`},
+ {re:/^step\s+([\d.]+)\s+([\d.e+]+) FLOPs/,en:m=>`The whole step: about ${m[1]} s and ${m[2]} arithmetic operations (FLOPs).`,tr:m=>`Adımın tamamı: yaklaşık ${nn(m[1])} sn ve ${m[2]} aritmetik işlem (FLOP).`},
+ {re:/^run:\s+(\d+) steps, ([\d.]+ \w+) \(rl\.max_steps: the FLOPs budget buys (\d+)\)/,en:m=>`The whole run: ${m[1]} steps in about ${m[2]}. Without the ${m[1]}-step limit, its compute budget would pay for ${m[3]} steps.`,tr:m=>`Çalıştırmanın tamamı: yaklaşık ${m[2].replace(' s',' sn')} içinde ${m[1]} adım. ${m[1]} adım sınırı olmasaydı, hesaplama bütçesi ${m[3]} adıma yeterdi.`},
+ {re:/^gradings:\s+(\d+), at steps/,en:m=>`The test is taken ${m[1]} times, at these steps: close together early on, when things change fastest.`,tr:m=>`Test ${m[1]} kez, şu adımlarda yapılıyor: başta, işlerin en hızlı değiştiği zaman, daha sık.`},
+ {re:/^greedy [\d.]+ s each, sampled/,en:()=>'Time for the tests: "greedy" uses the model\'s single most likely answer; "sampled" draws answers at random and is only run at the first and last test.',tr:()=>'Testlerin süresi: "greedy" modelin en olası tek cevabını kullanır; "sampled" cevapları rastgele çeker ve yalnızca ilk ve son testte çalışır.'},
+ {re:/^session:/,en:()=>'Whether the whole run fits in one 12-hour compute session (such as a Colab session), and what share of it it uses. Saving checkpoints adds a little on top.',tr:()=>'Çalıştırmanın tamamının tek bir 12 saatlik hesaplama oturumuna (örneğin bir Colab oturumu) sığıp sığmadığı ve bunun ne kadarını kullandığı. Checkpoint kaydetmek biraz daha ekler.'},
+ {re:/^runs:\s+(\d+) runs timed their steps/,en:m=>`${m[1]} runs on this machine recorded how long each step took; each is compared with what the cost model predicted.`,tr:m=>`Bu makinedeki ${m[1]} çalıştırma her adımın ne kadar sürdüğünü kaydetti; her biri maliyet modelinin tahminiyle karşılaştırılıyor.`},
+ {re:/^run\s+runtime\s+steps\s+generate/,en:()=>'One row per run: its number format, how many steps were timed, and how far the prediction was off for each phase and for the whole step (+ = predicted too long, − = too short). The last column is predicted against measured seconds per step.',tr:()=>'Her çalıştırma için bir satır: sayı biçimi, kaç adımın ölçüldüğü ve tahminin her aşama ile adımın tamamı için ne kadar saptığı (+ = fazla uzun tahmin, − = fazla kısa). Son sütun, adım başına tahmin edilen ve ölçülen saniyedir.'},
+ {re:/^([0-9a-f]{16})-s\d-\w+\s+fp\d+\s+(\d+)\s+.*?([+-][\d.]+)%\s+([\d.]+) s vs ([\d.]+) s$/,en:m=>`One run (${m[1].slice(0,8)}…): over ${m[2]} timed steps the cost model predicted ${m[4]} s a step and it really took ${m[5]} s, a ${m[3]}% miss.`,tr:m=>`Bir çalıştırma (${m[1].slice(0,8)}…): ölçülen ${m[2]} adımda maliyet modeli adım başına ${nn(m[4])} sn tahmin etti, gerçekte ${nn(m[5])} sn sürdü: ${pc(m[3])} sapma.`},
+ {re:/^part\s+runs\s+MAPE\s+bias\s+worst\s+median\s+spread/,en:()=>'Summary over the runs, phase by phase. MAPE: average size of the error. bias: average direction (+ too long, − too short). worst: biggest miss. median: the middle run\'s error. spread: how much the errors differ between runs.',tr:()=>'Çalıştırmalar üzerinden özet, aşama aşama. MAPE: hatanın ortalama büyüklüğü. bias: ortalama yön (+ fazla uzun, − fazla kısa). worst: en büyük ıskalama. median: ortadaki çalıştırmanın hatası. spread: hataların çalıştırmalar arasında ne kadar farklı olduğu.'},
+ {re:/^(generate|logprobs|train|step)\s+(\d+)\s+([\d.]+)%\s+([+-][\d.]+)%\s+([+-][\d.]+)%/,en:m=>`${phase(m[1])} Across ${m[2]} runs the prediction is off by ${m[3]}% on average (${m[4]}% on balance; worst ${m[5]}%).`,tr:m=>`${phase(m[1])} ${m[2]} çalıştırmada tahmin ortalama ${pc(m[3])} sapıyor (genelde ${pc(m[4])}; en kötü ${pc(m[5])}).`},
+ {re:/^(m\d) (grpo|dapo|rloo): experiment (\S+) at (\S+)/,en:m=>`Results for model ${m[1]} trained with ${ALG[m[2]]}: the experiment's fingerprint and the code version it ran with.`,tr:m=>`${ALG[m[2]]} ile eğitilen ${m[1]} modelinin sonuçları: deneyin parmak izi ve çalıştığı kod sürümü.`},
+ {re:/^seeds ([\d, ]+); last steps/,en:()=>'Which repeats (random seeds) are included, and the step each one ended at. One seed here; the GPU study used five per setting.',tr:()=>'Hangi tekrarların (rastgele seed\'ler) dahil olduğu ve her birinin hangi adımda bittiği. Burada tek seed var; GPU çalışmasında her ayar için beş seed kullanıldı.'},
+ {re:/^eval set\s+n\s+first\s+last\s+gain/,en:()=>'For each test set: n = number of problems; first = score before training; last = after; gain = the change in points with its 95% range (as a mean, and as an IQM, an average that ignores the most extreme repeats); verdict: "improved" only if the whole range is above zero, "worse" if it is all below, otherwise "unclear".',tr:()=>'Her test seti için: n = problem sayısı; first = eğitim öncesi puan; last = sonrası; gain = puan değişimi ve %95 aralığı (ortalama olarak ve en uç tekrarları dışarıda bırakan IQM ortalaması olarak); verdict: aralığın tamamı sıfırın üstündeyse "improved", tamamı altındaysa "worse", yoksa "unclear".'},
+ {re:/^(arithmetic-\S+)\s+(\d+)\s+([\d.]+)%\s+([\d.]+)%\s+([+-][\d.]+) \[([+-][\d.]+), ([+-][\d.]+)\] pp.*?(improved|worse|unclear)$/,en:m=>`${evName(m[1])}: ${m[3]}% before, ${m[4]}% after, so ${m[5]} points (range ${m[6]} to ${m[7]}). ${{unclear:'Unclear: the range includes zero, so no real change can be claimed.',worse:'Worse: the whole range is below zero, so it really got worse.',improved:'Improved: the whole range is above zero, a real gain.'}[m[8]]}`,tr:m=>`${evName(m[1])}: önce ${pc(m[3])}, sonra ${pc(m[4])}, yani ${nn(m[5])} puan (aralık ${nn(m[6])} ile ${nn(m[7])}). ${{unclear:'Belirsiz: aralık sıfırı içeriyor, gerçek bir değişim iddia edilemez.',worse:'Daha kötü: aralığın tamamı sıfırın altında, gerçekten kötüleşti.',improved:'İyileşti: aralığın tamamı sıfırın üstünde, gerçek bir kazanç.'}[m[8]]}`},
+ {re:/^# DecisionReport: (\S+), (\S+) on (\S+)/,en:m=>`A decision report, made before writing any code: should the "${m[1]}" change be built for ${m[2]} runs on this ${m[3]}?`,tr:m=>`Kod yazılmadan önce hazırlanan bir karar raporu: "${m[1]}" değişikliği bu ${m[3]} üzerindeki ${m[2]} çalıştırmaları için yapılmalı mı?`},
+ {re:/^Config \S+\. The change:/,en:()=>'What the change does: sort the rows by length and run them in small groups, each padded only to its own longest row, so less time is spent on empty padding.',tr:()=>'Değişikliğin yaptığı: satırları uzunluğa göre sıralayıp küçük gruplar halinde çalıştırmak; her grup yalnızca kendi en uzun satırına kadar doldurulur, böylece boş dolguya (padding) daha az zaman harcanır.'},
+ {re:/^\| phase \| baseline s \| candidate s \|/,en:()=>'Predicted seconds per step without the change (baseline) and with it (candidate), the change in %, and what limits it.',tr:()=>'Değişiklik olmadan (baseline) ve değişiklikle (candidate) adım başına tahmini saniye, yüzde değişim ve onu neyin sınırladığı.'},
+ {re:/^\| part \| predicted without s \|/,en:()=>'The prediction (left) beside the measurement (right): seconds per step without and with the change, and the change in %.',tr:()=>'Tahmin (solda) ve ölçüm (sağda) yan yana: değişiklik olmadan ve değişiklikle adım başına saniye ve yüzde değişim.'},
+ {re:/^\| (train|step|generate|logprobs) \| ([\d.]+) \| ([\d.]+) \| ([+-][\d.]+)% \| (?:([\d.]+) \| ([\d.]+) \| ([+-][\d.]+)%)?/,en:m=>`${m[1]==='step'?'The whole step':phase(m[1]).split(':')[0]}: predicted ${m[2]} → ${m[3]} s (${m[4]}%)${m[5]?`; measured ${m[5]} → ${m[6]} s (${m[7]}%)`:''}.`,tr:m=>`${m[1]==='step'?'Adımın tamamı':phase(m[1]).split(':')[0]}: tahmin ${nn(m[2])} → ${nn(m[3])} sn (${pc(m[4])})${m[5]?`; ölçülen ${nn(m[5])} → ${nn(m[6])} sn (${pc(m[7])})`:''}.`},
+ {re:/^- speedup: ([\d.]+)x, ([\d,]+) -> ([\d,]+) steps an hour/,en:m=>`Predicted speed-up: ${m[1]}× faster, from ${m[2]} to ${m[3]} steps an hour.`,tr:m=>`Tahmini hızlanma: ${nn(m[1])} kat daha hızlı; saatte ${m[2].replace(/,/g,'.')} adımdan ${m[3].replace(/,/g,'.')} adıma.`},
+ {re:/^- FLOPs a step:/,en:()=>'The arithmetic per step falls too, but compute budgets keep counting the padding, so runs stay comparable with earlier ones.',tr:()=>'Adım başına aritmetik iş de azalıyor, ama hesaplama bütçeleri dolguyu saymaya devam ediyor; böylece çalıştırmalar öncekilerle karşılaştırılabilir kalıyor.'},
+ {re:/^- error band: whole steps here land within ([\d.]+)%.*: the candidate's step ([\d.]+-[\d.]+ s)/,en:m=>`How much to trust it: on this machine, predicted steps land within ${m[1]}% on average, so the changed step should take ${m[2]}.`,tr:m=>`Ne kadar güvenilmeli: bu makinede tahmin edilen adımlar ortalama ${pc(m[1])} içinde kalıyor, yani değişmiş adım ${m[2].replace(/\./g,',').replace(' s',' sn')} sürmeli.`},
+ {re:/^device:\s+(\S+)/,en:m=>m[1]==='cpu'?'Which chip runs the measurement: the computer\'s main processor.':`Which chip runs the measurement: ${m[1]}.`,tr:m=>m[1]==='cpu'?'Ölçümü hangi çipin yaptığı: bilgisayarın ana işlemcisi.':`Ölçümü hangi çipin yaptığı: ${m[1]}.`},
+ {re:/^predicted:\s+step/,en:()=>'The prediction made before measuring, and where its report is saved.',tr:()=>'Ölçümden önce yapılan tahmin ve raporunun kaydedildiği yer.'},
+ {re:/^steps:\s+(\d+) to warm up, then (\d+) timed/,en:m=>`How it is measured: ${m[1]} steps to warm up (not counted), then ${m[2]} timed steps without the change and the same ${m[2]} with it.`,tr:m=>`Nasıl ölçüldüğü: ısınmak için ${m[1]} adım (sayılmaz), ardından değişiklik olmadan ${m[2]} ölçülen adım ve değişiklikle aynı ${m[2]} adım.`},
+ {re:/^# Measured: (\S+)/,en:m=>`The measured result for the same "${m[1]}" change.`,tr:m=>`Aynı "${m[1]}" değişikliğinin ölçülen sonucu.`},
+ {re:/^Config \S+\. The same (\d+) steps/,en:m=>`What was measured: the same ${m[1]} steps without and with the change, each part's average seconds per step, next to the prediction made earlier.`,tr:m=>`Ne ölçüldü: aynı ${m[1]} adım, değişiklik olmadan ve değişiklikle; her kısmın adım başına ortalama saniyesi, önceden yapılan tahminin yanında.`},
+ {re:/^- speedup: predicted ([\d.]+)x, measured ([\d.]+)x, so the prediction is off by ([+-][\d.]+)%/,en:m=>`The bottom line: predicted ${m[1]}× faster, really ${m[2]}× faster, so the prediction was ${+m[3]>=0?'too optimistic':'too pessimistic'} by ${m[3].replace(/^[+-]/,'')}%.`,tr:m=>`Sonuç: ${nn(m[1])} kat hızlanma tahmin edildi, gerçekte ${nn(m[2])} kat; yani tahmin ${pc(m[3].replace(/^[+-]/,''))} ${+m[3]>=0?'fazla iyimser':'fazla kötümser'} çıktı.`}
+];
+function gloss(text){const s=text.trim();for(const g of GL){const m=s.match(g.re);if(m)return g[lang](m)}return null}
+const gtip=document.createElement('div');gtip.id='gtip';gtip.setAttribute('role','tooltip');document.body.appendChild(gtip);
+let gfor=null;
+function showGloss(el){const tip=gloss(el.dataset.line||'');if(!tip)return;gfor=el;gtip.textContent=tip;gtip.style.display='block';
+  const r=el.getBoundingClientRect(),w=gtip.offsetWidth,h=gtip.offsetHeight;let x=Math.min(Math.max(8,r.left-8),innerWidth-w-8),y=r.top-h-8;if(y<8)y=r.bottom+8;gtip.style.left=x+'px';gtip.style.top=y+'px'}
+function hideGloss(){gfor=null;gtip.style.display='none'}
+document.addEventListener('mouseover',e=>{const g=e.target.closest?.('.gi');if(g)showGloss(g);else if(gfor&&!e.target.closest?.('#gtip'))hideGloss()});
+document.addEventListener('focusin',e=>{const g=e.target.closest?.('.gi');if(g)showGloss(g)});
+document.addEventListener('focusout',e=>{if(e.target.closest?.('.gi'))hideGloss()});
+document.addEventListener('click',e=>{const g=e.target.closest?.('.gi');if(g){e.stopPropagation();gfor===g?hideGloss():showGloss(g)}else if(gfor)hideGloss()},true);
+$('term').addEventListener('scroll',hideGloss);addEventListener('scroll',()=>gfor&&hideGloss(),{passive:true});
+
+/* ---------- events ---------- */
+function choose(id,vals){stop();S.wf=id;S.vals={...(vals||{})};renderRail();renderWF();try{history.replaceState(null,'','#run-'+id)}catch(e){}}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){e.preventDefault();choose(g.dataset.go,g.dataset.v?JSON.parse(g.dataset.v):{});$('console').scrollIntoView({behavior:reduce?'auto':'smooth'});return}
+  const w=e.target.closest('.wf');if(w){choose(w.dataset.wf);return}
+  const p=e.target.closest('#wf-params .seg button');if(p){stop();S.vals[p.closest('.seg').dataset.p]=p.dataset.v;renderWF();return}
+  const sh=e.target.closest('#shell button');if(sh){S.shell=sh.dataset.sh;renderWF();modeUI();return}
+  const sp=e.target.closest('#speed button');if(sp){S.speedSet=true;setSpeed(+sp.dataset.s);return}
+  const lb=e.target.closest('.lang button');if(lb){lang=lb.dataset.lang;try{localStorage.setItem('scalelab-lang',lang)}catch(e){}applyLang();return}
+});
+$('go').addEventListener('click',start);
+$('skip').addEventListener('click',()=>S.run?.skip?.());
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(commands().join('\n'));$('copy').textContent=t('copied');setTimeout(()=>$('copy').textContent=t('copy'),1400)}catch(e){}});
+
+/* ---------- boot ---------- */
+async function boot(){
+  const get=n=>fetch('data/'+n+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(n);return r.json()});
+  [W,TR,RP,RS,RE]=await Promise.all(['workflows','transcripts','replay','results','repo'].map(get));
+  if(/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname))try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){const j=await r.json();S.live=j.live===true;S.dataset=j.dataset!==false}}catch(e){}
+  const h=location.hash.match(/^#run-([a-z0-9]+)$/);if(h&&(LAB.includes(h[1])||DATA.includes(h[1])))S.wf=h[1];
+  applyLang();
+  if(h)$('console').scrollIntoView();
+}
+boot().catch(err=>{$('status').textContent='Could not load data: '+err.message});
+}
+</script>
+</body>
+</html>

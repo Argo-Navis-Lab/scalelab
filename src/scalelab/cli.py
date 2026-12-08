@@ -328,7 +328,10 @@ def registry_copy(home: Path) -> Generator[Registry]:
             registry = Registry.sqlite(copy)
         except OutdatedRegistryError as err:
             raise UsageError(str(err)) from None
-        yield registry
+        try:
+            yield registry
+        finally:
+            registry.engine.dispose()  # close the file first: Windows can't delete an open one
 
 
 @contextlib.contextmanager
@@ -345,8 +348,10 @@ def registry_edit(home: Path) -> Generator[Registry]:
             registry = Registry.sqlite(copy)
         except OutdatedRegistryError as err:
             raise UsageError(str(err)) from None
-        yield registry
-        registry.engine.dispose()
+        try:
+            yield registry
+        finally:
+            registry.engine.dispose()  # close the file first: Windows can't delete an open one
         atomic_write_bytes(source, copy.read_bytes())
 
 

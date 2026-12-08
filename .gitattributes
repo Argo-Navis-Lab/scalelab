@@ -1,0 +1,3 @@
+# The frozen eval sets are checked by their sha256 (scalelab/tasks/evalsets.py): keep their
+# bytes as committed on every system, so Git on Windows doesn't turn LF into CRLF.
+src/scalelab/evalsets/*.jsonl -text

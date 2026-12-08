@@ -138,6 +138,8 @@ def main() -> None:
         events = s.workflow("workflow=rl&algo=dapo", expect="done: ran")
         s.check(any(e["type"] == "metrics" for e in events), "the RL run's telemetry streamed")
         s.workflow("workflow=validate", expect="verdict:")
+        s.workflow("workflow=gains", expect="verdict")
+        s.workflow("workflow=change", expect="speedup: predicted")
         if a.dataset:
             s.workflow("workflow=joint&algo=grpo", expect="residuals:")
             s.workflow("workflow=versus&other=dapo&at=samples", expect="m5: other - base")

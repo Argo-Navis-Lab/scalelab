@@ -6,6 +6,11 @@ Every release of ScaleLab, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Write-up 3 (`docs/writeups/03-equal-flops-or-equal-samples.md`): the M4 study in full, with RLOO,
+  FLOPs against wall-clock time, run health, and a per-run summary table on the dataset.
+
 ### Fixed
 
 - Write-up 2 now calls its DAPO what it is, a DAPO-style variant that drops flat groups without

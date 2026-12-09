@@ -28,6 +28,9 @@ so its results are about method at small scale, not claims about frontier models
   the fourth to 1.2-1.5 pp rms, its last grading up to 2.3 pp low) but over-predicts the fifth
   by up to 3.5 pp. The DAPO-style variant beats GRPO at equal FLOPs; at equal samples no
   difference is detected.
+- [Write-up 3: equal FLOPs or equal samples?](docs/writeups/03-equal-flops-or-equal-samples.md).
+  The M4 study told in full, with RLOO as a third algorithm, where FLOPs and wall-clock time
+  disagree, the run-health record, and how the study went against its plan.
 
 ## The data
 

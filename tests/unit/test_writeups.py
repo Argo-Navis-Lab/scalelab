@@ -24,6 +24,10 @@ def test_write_up_2_is_published() -> None:
     assert (WRITEUPS / "02-scaling.md").is_file()
 
 
+def test_write_up_3_is_published() -> None:
+    assert (WRITEUPS / "03-equal-flops-or-equal-samples.md").is_file()
+
+
 def test_every_relative_link_resolves() -> None:
     missing = [
         f"{page.relative_to(ROOT)}: {target}"

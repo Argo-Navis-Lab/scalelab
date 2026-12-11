@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/scalelab-logo.png" width="512" alt="ScaleLab Logo">
+  <img src="assets/scalelab-logo.png" width="128" alt="ScaleLab Logo">
 </p><br>
 
 [![CI](https://github.com/Argo-Navis-Lab/scalelab/actions/workflows/ci.yml/badge.svg)](https://github.com/Argo-Navis-Lab/scalelab/actions/workflows/ci.yml)
